@@ -95,7 +95,7 @@ public class MediaController {
   @org.springframework.transaction.annotation.Transactional(readOnly=true)
   Object assets(@ModelAttribute AdminPage.Query paging,HttpServletRequest q) {
     auth.admin(q,"media:read");
-    return ok(AdminPage.query(db,paging,"SELECT m.*,(SELECT COUNT(*) FROM episode e WHERE e.media_asset_id=m.id) + (SELECT COUNT(*) FROM content_revision r WHERE r.cover_asset_id=m.id OR r.license_asset_id=m.id) + (SELECT COUNT(*) FROM operation_slot o WHERE o.image_asset_id=m.id) + (SELECT COUNT(*) FROM app_user u WHERE u.avatar_asset_id=m.id) + (SELECT COUNT(*) FROM home_popup p WHERE p.image_asset_id=m.id) reference_count FROM media_asset m WHERE m.deleted_at IS NULL ORDER BY m.id DESC","SELECT COUNT(*) n FROM media_asset WHERE deleted_at IS NULL",100,rows->rows.stream()
+    return ok(AdminPage.query(db,paging,"SELECT m.*,(SELECT COUNT(*) FROM episode e WHERE e.media_asset_id=m.id) + (SELECT COUNT(*) FROM content_revision r WHERE r.cover_asset_id=m.id OR r.license_asset_id=m.id) + (SELECT COUNT(*) FROM operation_slot o WHERE o.image_asset_id=m.id) + (SELECT COUNT(*) FROM app_user u WHERE u.avatar_asset_id=m.id) + (SELECT COUNT(*) FROM home_popup p WHERE p.image_asset_id=m.id) + (SELECT COUNT(*) FROM engagement_task t WHERE t.icon_id=m.id) reference_count FROM media_asset m WHERE m.deleted_at IS NULL ORDER BY m.id DESC","SELECT COUNT(*) n FROM media_asset WHERE deleted_at IS NULL",100,rows->rows.stream()
             .map(
                 x ->
                     Db.map(

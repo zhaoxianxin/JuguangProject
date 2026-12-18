@@ -27,9 +27,9 @@ public class Bootstrap implements ApplicationRunner {
     Map<String, List<String>> roles =
         Map.of(
             "editor",
-            List.of("catalog:read", "catalog:write", "media:upload", "media:read", "media:write", "media:delete", "app-package:read", "app-package:write", "commerce:read", "commerce:write"),
+            List.of("task:read", "task:write", "catalog:read", "catalog:write", "media:upload", "media:read", "media:write", "media:delete", "app-package:read", "app-package:write", "commerce:read", "commerce:write"),
             "reviewer",
-            List.of("account:manage", "catalog:read", "moderation:review", "media:read", "app-package:read", "app-package:review", "app-package:offline", "commerce:read"),
+            List.of("task:read", "task:review", "account:manage", "catalog:read", "moderation:review", "media:read", "app-package:read", "app-package:review", "app-package:offline", "commerce:read"),
             "operator",
             List.of(
                 "catalog:read",
@@ -37,6 +37,7 @@ public class Bootstrap implements ApplicationRunner {
                 "catalog:offline",
                 "analytics:read",
                 "campaign:write",
+                "task:read",
                 "support:handle",
                 "system:audit",
                 "system:rbac",

@@ -1,3 +1,4 @@
+import { useTasks } from "../tasks/Tasks";
 import React, { useCallback, useState } from "react";
 import {
   Modal,
@@ -22,6 +23,7 @@ type Popup = {
   frequency: "SESSION" | "DAILY" | "ONCE";
 };
 export default function HomePopup() {
+  const { notice } = useTasks();
   const [popup, setPopup] = useState<Popup | null>(null);
   const { width, height } = useWindowDimensions();
   useFocusEffect(
@@ -57,7 +59,7 @@ export default function HomePopup() {
   );
   return (
     <Modal
-      visible={!!popup}
+      visible={!!popup && !notice}
       transparent
       animationType="fade"
       onRequestClose={() => setPopup(null)}

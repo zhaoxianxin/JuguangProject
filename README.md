@@ -12,6 +12,7 @@ React Native 移动端、React 内容管理后台、Spring Boot Java API 和独�
 | Android Studio 工程 | `apps/mobile/android` |
 | Xcode 工程 | `apps/mobile/ios/app.xcworkspace` |
 | 续播、热词、积分流水与客服回复 | [观看体验与运营说明](docs/VIEWER_EXPERIENCE.md) |
+| 每日签到、视频任务和排名奖励 | [后台配置与验收](docs/ENGAGEMENT_TASKS.md) |
 | 附近电视发现与 DLNA 直接投屏 | [原生包、权限与验证说明](docs/LAN_CAST.md) |
 | 评论、弹幕、VIP 电视投屏与播放保护 | [配置和验收步骤](docs/COMMUNITY_AND_TV.md) |
 | 产品及开发设计 | [文档目录](docs/ai-drama/README.md) |
@@ -49,7 +50,7 @@ npm run mobile
 
 `npm run mobile` 仅启动端口 8082 的浏览器预览。原生 App 已移除开发客户端，Debug / Release 都包含 RN 页面及资源，不需要启动 Metro 或配置服务器地址；先按 [移动端架构说明](docs/MOBILE_ARCHITECTURE.md) 重新编译安装。
 
-启动脚本创建项目专用 MySQL：127.0.0.1:3307，库名 `ai_drama`，数据保存在 `.local/mysql-data`。不连接其他项目的 3306 数据库。数据库与账号密钥随机生成，保存在权限为 600 的 `.local/development.json`，不进入版本控制。Flyway 启动时自动执行尚未应用的迁移，当前包含 V18 App 用户账户管理和 V19 投屏连播配置和 V20 附近电视授权。
+启动脚本创建项目专用 MySQL：127.0.0.1:3307，库名 `ai_drama`，数据保存在 `.local/mysql-data`。不连接其他项目的 3306 数据库。数据库与账号密钥随机生成，保存在权限为 600 的 `.local/development.json`，不进入版本控制。Flyway 启动时自动执行尚未应用的迁移，当前包含 V18 App 用户账户管理、V19 投屏连播配置、V20 附近电视授权和 V21 用户任务。
 
 后台账号：`editor`（编辑）、`reviewer`（审核与 App 用户账户管理）、`operator`（发布运营与后台团队账号管理），各账号密码不同，请在 `.local/development.json` 中查看对应 `DRAMA_*_PASSWORD`。也可由 operator 创建其他团队账号。
 

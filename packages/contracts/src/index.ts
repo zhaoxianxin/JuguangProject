@@ -85,3 +85,43 @@ export { TokenClient } from "./token-client";
 export type { TokenPair } from "./token-client";
 export { safeLogText, safeLogValue, logBody, logUrl } from "./debug-logs";
 export type { NetworkLog } from "./debug-logs";
+
+export type TaskRules = {
+  days: number;
+  dailyPoints: number;
+  completionPoints: number;
+  consecutive: boolean;
+  categoryGoal: number;
+  episodeGoal: number;
+  secondsGoal: number;
+  minPercent: number;
+  participationPoints: number;
+  tiers: { through: number; points: number }[];
+};
+export type TaskSpec = {
+  id: string;
+  type: "CHECKIN" | "VIDEO";
+  title: string;
+  iconUrl: string | null;
+  startsAt: string;
+  endsAt: string;
+  rules: TaskRules;
+  active: boolean;
+  offline: boolean;
+  settled: boolean;
+};
+export type ViewerTask = TaskSpec & {
+  joined: boolean;
+  completed: boolean;
+  awarded: boolean;
+  reward: number;
+  daysDone: number;
+  signedToday: boolean;
+  categories: number;
+  episodes: number;
+  watchMs: number;
+  score: number;
+  rank: number | null;
+  dates?: string[];
+  leaders?: { name: string; score: number; me: boolean }[];
+};

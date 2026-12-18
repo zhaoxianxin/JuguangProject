@@ -12,6 +12,7 @@ import {
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SessionProvider } from "../src/session";
+import { TaskProvider } from "../src/tasks/Tasks";
 import BackgroundUpdates from "../src/updates/BackgroundUpdates";
 import { BillingProvider } from "../src/commerce/BillingProvider";
 import StartupGate from "../src/startup/StartupGate";
@@ -33,45 +34,55 @@ export default function Layout() {
     <StartupGate>
       <SessionProvider>
         <BillingProvider>
-          <BackgroundUpdates />
-          <StatusBar style="light" />
-          <ThemeProvider value={navigationTheme}>
-            <Stack
-              screenOptions={{
-                orientation: "portrait_up",
-                headerUserInterfaceStyle: "dark",
-                headerStyle: { backgroundColor: colors.bg },
-                headerTintColor: colors.text,
-                contentStyle: { backgroundColor: colors.bg },
-                headerShadowVisible: false,
-              }}
-            >
-              <Stack.Screen
-                name="(tabs)"
-                options={{ title: "首页", headerShown: false }}
-              />
-              <Stack.Screen name="invite" options={{ headerShown: false }} />
-              <Stack.Screen name="drama/[id]" options={{ title: "作品详情" }} />
-              <Stack.Screen
-                name="player/[id]"
-                options={{ headerShown: false }}
-              />
-              <Stack.Screen
-                name="login"
-                options={{ title: "登录剧光", presentation: "modal" }}
-              />
-              <Stack.Screen
-                name="settings"
-                options={{ title: "设置", headerBackTitle: "我的" }}
-              />
-              <Stack.Screen name="credits" options={{ title: "积分明细" }} />
-              <Stack.Screen name="feedback" options={{ title: "意见反馈" }} />
-              <Stack.Screen
-                name="membership"
-                options={{ title: "会员与积分" }}
-              />
-            </Stack>
-          </ThemeProvider>
+          <TaskProvider>
+            <BackgroundUpdates />
+            <StatusBar style="light" />
+            <ThemeProvider value={navigationTheme}>
+              <Stack
+                screenOptions={{
+                  orientation: "portrait_up",
+                  headerUserInterfaceStyle: "dark",
+                  headerStyle: { backgroundColor: colors.bg },
+                  headerTintColor: colors.text,
+                  contentStyle: { backgroundColor: colors.bg },
+                  headerShadowVisible: false,
+                }}
+              >
+                <Stack.Screen
+                  name="(tabs)"
+                  options={{ title: "首页", headerShown: false }}
+                />
+                <Stack.Screen name="invite" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="drama/[id]"
+                  options={{ title: "作品详情" }}
+                />
+                <Stack.Screen
+                  name="player/[id]"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name="login"
+                  options={{ title: "登录剧光", presentation: "modal" }}
+                />
+                <Stack.Screen
+                  name="settings"
+                  options={{ title: "设置", headerBackTitle: "我的" }}
+                />
+                <Stack.Screen name="task" options={{ title: "任务详情" }} />
+                <Stack.Screen
+                  name="task-history"
+                  options={{ title: "历史任务" }}
+                />
+                <Stack.Screen name="credits" options={{ title: "积分明细" }} />
+                <Stack.Screen name="feedback" options={{ title: "意见反馈" }} />
+                <Stack.Screen
+                  name="membership"
+                  options={{ title: "会员与积分" }}
+                />
+              </Stack>
+            </ThemeProvider>
+          </TaskProvider>
         </BillingProvider>
       </SessionProvider>
     </StartupGate>

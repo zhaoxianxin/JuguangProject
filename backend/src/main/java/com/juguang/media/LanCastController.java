@@ -107,6 +107,7 @@ public class LanCastController {
     auth.rate("lan-cast:"+uid,60,8);
     files.mp4(db.number(episode,"media_asset_id"));
     long playback=session(db.number(current,"episode_id"),uid);
+    db.update("UPDATE play_session SET task_position_ms=? WHERE id=?",input.positionMs,playback);
     db.update("DELETE FROM lan_cast WHERE user_id=?",uid);
     long id=db.id("INSERT INTO lan_cast(user_id,login_id,session_id,auto_next,expires_at)"
         +" VALUES(?,?,?,?,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 2 HOUR))",

@@ -1,3 +1,4 @@
+import { MyTasks } from "../../src/tasks/Tasks";
 import React, { useState } from "react";
 import {
   View,
@@ -328,6 +329,7 @@ export default function Me() {
             </Text>
           </Pressable>
         )}
+        <MyTasks />
       </PageScroll>
     </SafeAreaView>
   );

@@ -16,7 +16,10 @@ public class Library {
   final Media media;
   final Catalog catalog;
 
-  public Library(Db d, Media m, Catalog c) {
+  final com.juguang.commerce.EngagementTasks tasks;
+
+  public Library(Db d, Media m, Catalog c, com.juguang.commerce.EngagementTasks tasks) {
+    this.tasks = tasks;
     db = d;
     media = m;
     catalog = c;
@@ -43,7 +46,7 @@ public class Library {
     if (seq <= db.number(s, "last_seq"))
       return map("accepted", false, "resumePositionMs", s.get("last_position_ms"));
     db.update(
-        "UPDATE play_session SET last_seq=?,last_position_ms=? WHERE id=?", seq, position, sid);
+        "UPDATE play_session SET last_seq=?,last_position_ms=?,task_position_ms=? WHERE id=?", seq, position, position, sid);
     var old =
         db.list(
             "SELECT * FROM watch_progress WHERE user_id=? AND drama_id=? FOR UPDATE",
@@ -64,6 +67,7 @@ public class Library {
         seq,
         position,
         position);
+    tasks.recordViewing(uid, s, e, position);
     return map("accepted", true, "resumePositionMs", position);
   }
 

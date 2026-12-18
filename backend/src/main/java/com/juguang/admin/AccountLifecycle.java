@@ -38,6 +38,9 @@ public class AccountLifecycle {
         "UPDATE episode_message SET status='DELETED',body='',featured=0,version=version+1 WHERE"
             + " user_id=?",
         uid);
+    db.update("DELETE FROM task_attendance WHERE user_id=?", uid);
+    db.update("DELETE FROM task_view_item WHERE user_id=?", uid);
+    db.update("DELETE FROM task_member WHERE user_id=?", uid);
     db.update("DELETE FROM favorite WHERE user_id=?", uid);
     db.update("DELETE FROM watch_progress WHERE user_id=?", uid);
     db.update(

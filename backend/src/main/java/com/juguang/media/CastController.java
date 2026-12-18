@@ -84,6 +84,7 @@ public class CastController {
     auth.rate("cast:start:" + uid, 60, 8);
     @SuppressWarnings("unchecked")
     var playback = (Map<String, Object>) media.play(db.number(e, "id"), uid, "tv:" + sid);
+    db.update("UPDATE play_session SET task_position_ms=? WHERE id=?",pos.positionMs,playback.get("playSessionId"));
     db.update("DELETE FROM tv_cast WHERE user_id=?", uid);
     String code = String.format(Locale.ROOT, "%08d", random.nextInt(100000000));
     long id =

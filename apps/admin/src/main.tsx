@@ -8,6 +8,7 @@ import Community from "./Community";
 import Operations from "./Operations";
 import Commerce from "./Commerce";
 import Accounts from "./Accounts";
+import Tasks from "./Tasks";
 import AppPackages from "./AppPackages";
 import ContentDeleteDialog from "./ContentDeleteDialog";
 import AssetPreview from "./AssetPreview";
@@ -21,6 +22,7 @@ import {
   LayoutDashboard,
   Film,
   UploadCloud,
+  CalendarCheck,
   ShieldCheck,
   MessageSquare,
   ScrollText,
@@ -82,6 +84,7 @@ const navigation = [
   ["content", "内容库", Film],
   ["media", "素材与任务", UploadCloud],
   ["appPackages", "App包管理", UploadCloud],
+  ["tasks", "用户任务", CalendarCheck],
   ["commerce", "订阅与商品", Sparkles],
   ["accounts", "账户管理", Users],
   ["review", "审核中心", ShieldCheck],
@@ -164,6 +167,7 @@ function App() {
     content: "catalog:read",
     media: "media:read",
     appPackages: "app-package:read",
+    tasks: "task:read",
     commerce: "commerce:read",
     accounts: "account:manage",
     review: "moderation:review",
@@ -254,6 +258,7 @@ function App() {
                       overview: "从这里掌握内容进展，让创作与观众相遇。",
                       content: "管理短剧与漫剧，从第一集开始连接观众。",
                       media: "上传素材，关注每一次处理的进度。",
+                      tasks: "配置签到和看剧奖励，审核通过后按计划开放。",
                       appPackages: "管理双端 RN 更新包，审核通过后分发给观众。",
                       accounts: "管理 App 用户资料与会员权益，点击积分余额查看流水。",
                       review: "让每一部作品在发布前完成审阅。",
@@ -299,6 +304,14 @@ function App() {
           )}
           {currentPage === "accounts" && (
             <Accounts version={version} onDone={refresh} notify={notify} />
+          )}
+          {currentPage === "tasks" && (
+            <Tasks
+              version={version}
+              permissions={user.permissions}
+              onDone={refresh}
+              notify={notify}
+            />
           )}
           {currentPage === "commerce" && (
             <Commerce

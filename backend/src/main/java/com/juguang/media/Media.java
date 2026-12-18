@@ -274,6 +274,7 @@ public class Media {
         409,
         "ASSET_IN_USE",
         "无法删除：素材已关联作品封面或版权材料，请先移除关联；历史修订引用需保留");
+    check(!db.exists("SELECT id FROM engagement_task WHERE icon_id=?",id),409,"ASSET_IN_USE","素材已用作任务图标，请保留历史任务素材");
     check(
         !db.exists("SELECT id FROM home_popup WHERE image_asset_id=?", id),
         409,
@@ -345,7 +346,7 @@ public class Media {
   public Map<String, Object> playable(long episode) {
     return db.one(
         "SELECT e.*,d.id"
-            + " drama_id,d.delivery_version,r.ai_status,r.ai_disclosure_text,m.storage_key,m.outputs"
+            + " drama_id,d.delivery_version,r.ai_status,r.ai_disclosure_text,r.category_ids,r.content_type,m.storage_key,m.outputs"
             + " FROM episode e JOIN drama d ON d.live_revision_id=e.revision_id JOIN"
             + " content_revision r ON r.id=e.revision_id JOIN media_asset m ON"
             + " m.id=e.media_asset_id WHERE e.id=? AND e.status='PUBLISHED' AND m.status='READY'"
@@ -377,7 +378,11 @@ public class Media {
             crypto.hash(device),
             epoch,
             e.get("delivery_version"));
-    return authorization(id, guest);
+    @SuppressWarnings("unchecked")
+    var result = (Map<String,Object>) authorization(id, guest);
+    if (uid > 0 && db.number(result, "resumePositionMs") > 0)
+      db.update("UPDATE play_session SET task_position_ms=? WHERE id=?", result.get("resumePositionMs"), id);
+    return result;
   }
 
   public Map<String, Object> authorizeSession(long sid, long uid, String guest) {
