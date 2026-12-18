@@ -32,7 +32,7 @@ export function dates(t: Task) {
       .replace("T", " ");
   return format(t.startsAt) + " 至 " + format(t.endsAt) + "（北京时间）";
 }
-const openTask = (task: Task) =>
+export const openTask = (task: Task) =>
   router.push({ pathname: "/task", params: { id: task.id } });
 const Tasks = createContext({
   list: [] as Task[],
@@ -374,34 +374,6 @@ export function MyTasks() {
     </View>
   );
 }
-export function FloatingTask() {
-  const { list } = useTasks();
-  const [index, set] = useState(0);
-  useEffect(() => {
-    if (list.length < 2) return;
-    const id = setInterval(() => set((n) => n + 1), 4500);
-    return () => clearInterval(id);
-  }, [list.length]);
-  const t = list[index % list.length];
-  if (!t) return null;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={"任务：" + t.title}
-      onPress={() => openTask(t)}
-      style={styles.float}
-    >
-      <Icon task={t} key={t.id} size={48} />
-      <Text style={styles.ribbon}>
-        {t.type === "VIDEO"
-          ? "看剧挑战"
-          : t.completed && !t.awarded
-            ? "领取积分"
-            : "每日签到"}
-      </Text>
-    </Pressable>
-  );
-}
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
@@ -438,28 +410,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 13,
-  },
-  float: {
-    position: "absolute",
-    right: 14,
-    bottom: 30,
-    alignItems: "center",
-    paddingTop: 5,
-    shadowColor: "#000",
-    shadowRadius: 9,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.45,
-    elevation: 6,
-  },
-  ribbon: {
-    color: "#24132D",
-    fontSize: 11,
-    fontWeight: "800",
-    backgroundColor: "#E2CDFB",
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 12,
-    marginTop: -5,
-    overflow: "hidden",
   },
 });

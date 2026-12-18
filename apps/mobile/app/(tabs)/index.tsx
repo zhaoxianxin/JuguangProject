@@ -1,4 +1,3 @@
-import { FloatingTask } from "../../src/tasks/Tasks";
 import React, { useRef, useState } from "react";
 import {
   View,
@@ -305,7 +304,6 @@ export default function Home() {
           </Pressable>
         )}
       </PageScroll>
-      <FloatingTask />
       <HomePopup />
     </SafeAreaView>
   );
