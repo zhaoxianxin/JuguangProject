@@ -1,7 +1,7 @@
 import { FloatingTask } from "../../src/tasks/FloatingTask";
 import React from "react";
 import { Image, View } from "react-native";
-import { Tabs } from "expo-router";
+import { Tabs, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../../src/ui";
 
@@ -15,6 +15,7 @@ const tabs = [
 
 export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
+  const pathname = usePathname();
   return (
     <>
       <Tabs
@@ -62,7 +63,9 @@ export default function TabsLayout() {
           />
         ))}
       </Tabs>
-      <FloatingTask placement="tabs" tabHeight={tabHeight} />
+      {["/", "/theater", "/following"].includes(pathname) && (
+        <FloatingTask placement="tabs" tabHeight={tabHeight} />
+      )}
     </>
   );
 }

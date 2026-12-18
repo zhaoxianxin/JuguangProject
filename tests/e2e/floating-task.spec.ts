@@ -82,7 +82,7 @@ async function edge(icon: Locator, x: number) {
     })
     .toBe(x);
 }
-test("four tabs share the floating tasks, drag clamps and snaps, cold start resets", async ({
+test("only three tabs float tasks, visiting profile keeps the dock until cold start", async ({
   page,
 }) => {
   const icon = await prepare(page);
@@ -101,8 +101,19 @@ test("four tabs share the floating tasks, drag clamps and snaps, cold start rese
       site +
         { 剧场: "/theater", 追剧: "/following", 我的: "/me", 推荐: "/" }[label],
     );
-    await expect(icon).toHaveCount(1);
-    await edge(icon, 12);
+    if (label === "我的") {
+      await expect(page.getByText("我的任务", { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "历史任务" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /看剧挑战，/ }),
+      ).toBeVisible();
+      await expect(icon).toHaveCount(0);
+    } else {
+      await expect(icon).toHaveCount(1);
+      await edge(icon, 12);
+    }
   }
   await expect(
     page.getByRole("button", { name: "任务：看剧挑战" }),
@@ -118,7 +129,7 @@ test("four tabs share the floating tasks, drag clamps and snaps, cold start rese
   await edge(icon, 242);
   expect(Math.round((await icon.boundingBox())!.y)).toBe(404);
 });
-test("only video tasks on detail and inline player, never fullscreen or over controls", async ({
+test("video task appears on detail, disappears throughout playback and returns on back", async ({
   page,
   request,
 }) => {
@@ -135,18 +146,16 @@ test("only video tasks on detail and inline player, never fullscreen or over con
     .first()
     .click({ timeout: 8000 });
   await expect(page.getByRole("button", { name: "全屏播放" })).toBeVisible();
-  await edge(icon, 12);
-  await expect(icon).toHaveAccessibleName("任务：看剧挑战");
-  await drag(page, icon, 240, 838);
-  await edge(icon, 312);
-  const bounds = (await page.locator("video").boundingBox())!;
-  const box = (await icon.boundingBox())!;
-  expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height - 63);
+  await expect(icon).toHaveCount(0);
   await page.getByRole("button", { name: "全屏播放" }).click();
+  await expect(page.getByRole("button", { name: "退出全屏" })).toBeVisible();
   await expect(icon).toHaveCount(0);
   await page.getByRole("button", { name: "退出全屏" }).click();
-  await expect(icon).toHaveCount(1);
-  await edge(icon, 312);
+  await expect(page.getByRole("button", { name: "全屏播放" })).toBeVisible();
+  await expect(icon).toHaveCount(0);
+  await page.getByRole("button", { name: "返回", exact: true }).click();
+  await expect(icon).toHaveAccessibleName("任务：看剧挑战");
+  await edge(icon, 12);
   await icon.click();
   await expect(page.getByText("观看进度", { exact: true })).toBeVisible();
   await expect(icon).toHaveCount(0);

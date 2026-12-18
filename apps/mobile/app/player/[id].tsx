@@ -1,4 +1,3 @@
-import { FloatingTask } from "../../src/tasks/FloatingTask";
 import { createTimeline } from "../../src/community/timeline";
 import Interaction from "../../src/community/Interaction";
 import { Danmaku } from "../../src/community/Danmaku";
@@ -268,98 +267,95 @@ export default function PlayerPage() {
           gestureEnabled: !full,
         }}
       />
-      <View style={{ flex: 1 }}>
-        {session ? (
-          <PlaybackGuard onRestore={() => setVersion((v) => v + 1)}>
-            <Video
-              key={session.playSessionId}
-              session={session}
-              timeline={timeline}
-              rate={rate}
-              durationMs={current?.durationMs}
-              onNext={() => void finish()}
-              onSwipe={move}
-              onError={setError}
-              onEpoch={() => setVersion((v) => v + 1)}
-            >
-              {mode > 0 && (
-                <Danmaku
-                  timeline={timeline}
-                  episode={id}
-                  mode={mode}
-                  refresh={refresh}
-                />
-              )}
-            </Video>
-          </PlaybackGuard>
-        ) : rights && !rights.canWatch ? (
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              flexGrow: 1,
-              justifyContent: "center",
-              paddingHorizontal: 24,
-              paddingTop: 94,
-              paddingBottom: 30,
-              gap: 15,
-            }}
+      {session ? (
+        <PlaybackGuard onRestore={() => setVersion((v) => v + 1)}>
+          <Video
+            key={session.playSessionId}
+            session={session}
+            timeline={timeline}
+            rate={rate}
+            durationMs={current?.durationMs}
+            onNext={() => void finish()}
+            onSwipe={move}
+            onError={setError}
+            onEpoch={() => setVersion((v) => v + 1)}
           >
-            <Text
-              style={{
-                color: colors.accent,
-                textAlign: "center",
-                fontWeight: "600",
-              }}
-            >
-              {current ? "第 " + current.episodeNo + " 集 · " : ""}
-              {login
-                ? "可用积分 " + (billing.wallet?.balance ?? "—")
-                : "会员或积分解锁"}
-            </Text>
-            <Text style={[s.title, { textAlign: "center" }]}>继续这个故事</Text>
-            <Text style={[s.sub, { textAlign: "center" }]}>
-              此集需 {rights.creditCost} 积分解锁，或订阅会员畅看全集。
-            </Text>
-            {login ? (
-              <Button
-                title={
-                  unlocking ? "正在解锁…" : `使用 ${rights.creditCost} 积分解锁`
-                }
-                disabled={unlocking}
-                onPress={unlockEpisode}
-              />
-            ) : (
-              <Button
-                title="登录查看解锁权益"
-                onPress={() => router.push("/login")}
+            {mode > 0 && (
+              <Danmaku
+                timeline={timeline}
+                episode={id}
+                mode={mode}
+                refresh={refresh}
               />
             )}
+          </Video>
+        </PlaybackGuard>
+      ) : rights && !rights.canWatch ? (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: "center",
+            paddingHorizontal: 24,
+            paddingTop: 94,
+            paddingBottom: 30,
+            gap: 15,
+          }}
+        >
+          <Text
+            style={{
+              color: colors.accent,
+              textAlign: "center",
+              fontWeight: "600",
+            }}
+          >
+            {current ? "第 " + current.episodeNo + " 集 · " : ""}
+            {login
+              ? "可用积分 " + (billing.wallet?.balance ?? "—")
+              : "会员或积分解锁"}
+          </Text>
+          <Text style={[s.title, { textAlign: "center" }]}>继续这个故事</Text>
+          <Text style={[s.sub, { textAlign: "center" }]}>
+            此集需 {rights.creditCost} 积分解锁，或订阅会员畅看全集。
+          </Text>
+          {login ? (
             <Button
-              title="订阅会员 / 购买积分"
+              title={
+                unlocking ? "正在解锁…" : `使用 ${rights.creditCost} 积分解锁`
+              }
               disabled={unlocking}
-              onPress={() => router.push("/membership")}
-              subtle
+              onPress={unlockEpisode}
             />
+          ) : (
             <Button
-              title="已购买，刷新权益"
-              disabled={unlocking}
-              onPress={() => {
-                void billing.refresh().catch(() => {});
-                setVersion((v) => v + 1);
-              }}
-              subtle
+              title="登录查看解锁权益"
+              onPress={() => router.push("/login")}
             />
-            <Text style={[s.sub, { textAlign: "center" }]}>
-              本集仅扣一次积分，同一账号可反复观看。自动连播不会扣费。
-            </Text>
-          </ScrollView>
-        ) : (
-          <View style={{ flex: 1, justifyContent: "center" }}>
-            <State error={error} onRetry={() => setVersion((v) => v + 1)} />
-          </View>
-        )}
-        {!full && <FloatingTask placement="player" />}
-      </View>
+          )}
+          <Button
+            title="订阅会员 / 购买积分"
+            disabled={unlocking}
+            onPress={() => router.push("/membership")}
+            subtle
+          />
+          <Button
+            title="已购买，刷新权益"
+            disabled={unlocking}
+            onPress={() => {
+              void billing.refresh().catch(() => {});
+              setVersion((v) => v + 1);
+            }}
+            subtle
+          />
+          <Text style={[s.sub, { textAlign: "center" }]}>
+            本集仅扣一次积分，同一账号可反复观看。自动连播不会扣费。
+          </Text>
+        </ScrollView>
+      ) : (
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          <State error={error} onRetry={() => setVersion((v) => v + 1)} />
+        </View>
+      )}
       <SafeAreaView
         pointerEvents="box-none"
         style={{ position: "absolute", top: 0, left: 0, right: 0 }}

@@ -15,9 +15,9 @@
     <key>EXUpdatesRequestHeaders</key>
     <dict>
       <key>X-Juguang-RN-Version</key>
-      <string>1.0.10</string>
+      <string>1.0.11</string>
       <key>X-Juguang-RN-Build</key>
-      <string>10</string>
+      <string>11</string>
     </dict>
     <key>EXUpdatesRuntimeVersion</key>
     <string>juguang-native-6</string>

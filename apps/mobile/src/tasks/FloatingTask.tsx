@@ -13,7 +13,7 @@ import type { ViewerTask } from "@juguang/contracts";
 import { Icon, openTask, useTasks } from "./Tasks";
 
 type Placement =
-  { placement: "tabs"; tabHeight: number } | { placement: "drama" | "player" };
+  { placement: "tabs"; tabHeight: number } | { placement: "drama" };
 type Dock = { right: boolean; heightRatio: number };
 // Remember the edge only for the current app run. A cold start always uses bottom right.
 let sessionDock: Dock = { right: true, heightRatio: 1 };
@@ -30,12 +30,10 @@ export function FloatingTask(props: Placement) {
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   if (!focused || !tasks.length) return null;
 
-  // Detail starts under the stack header. The player frame already excludes the interaction panel.
+  // Detail starts under the stack header.
   const top = props.placement === "drama" ? 12 : safe.top + 72;
   const bottom =
-    props.placement === "player"
-      ? 64
-      : safe.bottom + (props.placement === "tabs" ? props.tabHeight + 24 : 20);
+    safe.bottom + (props.placement === "tabs" ? props.tabHeight + 24 : 20);
   return (
     <View
       pointerEvents="box-none"
