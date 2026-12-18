@@ -1,0 +1,42 @@
+{
+  "network": {
+    "title": "连接网络",
+    "description": "连接网络以加载短剧内容、播放视频、同步账号数据及检查应用更新。",
+    "androidPermissions": [
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_NETWORK_STATE"
+    ]
+  },
+  "localNetwork": {
+    "title": "访问本地网络",
+    "description": "允许剧光连接您所在网络中的接口服务，以加载内容、播放视频和检查应用更新。",
+    "iosUsageKey": "NSLocalNetworkUsageDescription"
+  },
+  "location": {
+    "title": "使用当前位置",
+    "description": "在您主动使用地区相关服务时，获取使用期间的位置，以提供所在地区的内容和服务。",
+    "iosUsageKey": "NSLocationWhenInUseUsageDescription",
+    "androidPermissions": [
+      "android.permission.ACCESS_COARSE_LOCATION",
+      "android.permission.ACCESS_FINE_LOCATION"
+    ]
+  },
+  "photos": {
+    "title": "选择照片",
+    "description": "在您主动更换头像或提交反馈图片时，读取您选择的照片。",
+    "iosUsageKey": "NSPhotoLibraryUsageDescription"
+  },
+  "savePhotos": {
+    "title": "保存图片",
+    "description": "在您主动保存图片时，将所选图片保存到您的相册。",
+    "iosUsageKey": "NSPhotoLibraryAddUsageDescription"
+  },
+  "camera": {
+    "title": "使用摄像头",
+    "description": "在您主动拍摄头像或反馈图片时，使用摄像头拍照。",
+    "iosUsageKey": "NSCameraUsageDescription",
+    "androidPermissions": [
+      "android.permission.CAMERA"
+    ]
+  }
+}

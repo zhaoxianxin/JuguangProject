@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>剧光 · 电视投屏</title>
+    <link rel="stylesheet" href="screen.css" />
+  </head>
+  <body>
+    <main>
+      <section id="pair">
+        <strong>剧光 · TV</strong>
+        <h1>故事，换块屏幕继续。</h1>
+        <p>在手机播放页点击「投屏」，输入手机上的 8 位数字。</p>
+        <form>
+          <input
+            autofocus
+            inputmode="numeric"
+            autocomplete="off"
+            aria-label="投屏码"
+            maxlength="8"
+            pattern="[0-9]{8}"
+            required
+            placeholder="00000000"
+          /><button>连接并播放</button>
+        </form>
+        <p id="hint" role="status">仅为当前一集授权，无需在电视上登录</p>
+      </section>
+      <section id="screen" hidden>
+        <video playsinline disablepictureinpicture></video>
+        <header>
+          <span id="title"></span><button id="leave">断开</button>
+        </header>
+        <button hidden id="start">点击播放</button>
+      </section>
+    </main>
+    <script src="hls.light.min.js"></script>
+    <script src="screen.js"></script>
+  </body>
+</html>

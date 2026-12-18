@@ -1,0 +1,137 @@
+{
+  "version": "0.1.0",
+  "date": "2026-12-06",
+  "javaBuild": "PASS",
+  "typescript": "PASS",
+  "adminBuild": "PASS",
+  "webBuild": "PASS",
+  "nativeJsIosAndroid": "PASS",
+  "androidAssembleDebug": "PASS",
+  "apiIntegration": "PASS",
+  "extendedIntegration": "PASS",
+  "browserTests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "androidRuntime": "Not executed at user request",
+  "iosRuntime": "Not executed",
+  "iosNativeDebugBuild": {
+    "result": "PASS",
+    "xcode": "27.2",
+    "sdk": "iphonesimulator27.2",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "signing": "disabled",
+    "host": "Swift/UIKit + ExpoReactNativeFactory",
+    "deploymentTarget": "16.4"
+  },
+  "iosReleaseArchive": "Not executed",
+  "adminMenuRequests": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "regressionTests": 3,
+    "liveAdminFlow": "PASS",
+    "adminBuild": "PASS",
+    "before": [
+      "request",
+      "request",
+      "net::ERR_ABORTED",
+      200
+    ],
+    "after": [
+      "request",
+      200
+    ]
+  },
+  "adminLogout": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "javaBuild": "PASS",
+    "httpRegression": "PASS",
+    "browserLogout": "PASS",
+    "logoutStatus": 204,
+    "revokedCookieReplayStatus": 401,
+    "csrfAndOriginChecks": 403
+  },
+  "editorEpisodeMaintenance": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "javaBuild": "PASS",
+    "adminBuild": "PASS",
+    "httpRegression": "PASS",
+    "browserEpisodeTests": 2,
+    "existingAdminRegressions": 4,
+    "revisionIsolation": "PASS"
+  },
+  "submissionReadiness": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "javaBuild": "PASS",
+    "adminBuild": "PASS",
+    "httpRejectionAndEditorPermissions": "PASS",
+    "browserReadinessTests": 2,
+    "userRevisionChanged": false
+  },
+  "adminTabSessionRecovery": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "javaBuild": "PASS",
+    "adminBuild": "PASS",
+    "httpSessionBoundCsrf": "PASS",
+    "browserSessionTests": 3,
+    "browserMenuRegressions": 3
+  },
+  "mediaLibrary": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "migration": "V3 PASS",
+    "javaBuild": "PASS",
+    "adminBuild": "PASS",
+    "httpUploadRenamePreviewDelete": "PASS",
+    "browserFlows": 2,
+    "referencedDeleteUi": "PASS",
+    "previewSecurityHeaders": "PASS",
+    "visualPreview": "PASS",
+    "deletionMode": "logical; source and output files retained"
+  },
+  "unifiedTokenAuth": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "accessSeconds": 60,
+    "refreshSeconds": 86400,
+    "clientTests": 4,
+    "authAndMediaBrowserTests": 4,
+    "existingAdminRegressions": 10,
+    "realAccessExpiry": "PASS both app and admin",
+    "refreshExpiryReplayLogout": "PASS",
+    "typecheck": "PASS",
+    "javaBuild": "PASS",
+    "adminBuild": "PASS",
+    "iosAndroidHermesExport": "PASS",
+    "nativeRuntime": "Not executed"
+  },
+  "rnNativeLogging": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "typescript": "PASS",
+    "tokenAndResponseLogTests": 6,
+    "consoleBridgeTests": 4,
+    "iosModuleCompile": "PASS arm64 simulator SDK27.2",
+    "androidModuleCompile": "PASS Debug Kotlin",
+    "iosAndroidHermesExport": "PASS",
+    "fullAppBuild": "Stopped to reduce contention with IDE; module-only verification completed",
+    "nativeRuntime": "Not executed",
+    "releaseLogging": "disabled"
+  },
+  "rnRequireCycleFix": {
+    "date": "2026-12-07",
+    "result": "PASS",
+    "typescript": "PASS",
+    "loggingAndTokenTests": 10,
+    "change": "ApiError extracted to errors.ts; token-client no longer imports index.ts",
+    "iosUserLog": "Native logger ready; feed and operations 200 with JSON bodies",
+    "iosDebugSymbols": "app.debug.dylib UUID matches dSYM and DWARF debug info present"
+  }
+}

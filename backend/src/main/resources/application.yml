@@ -1,0 +1,26 @@
+server:
+  port: ${DRAMA_API_PORT:8080}
+  address: ${DRAMA_BIND:127.0.0.1}
+  error:
+    include-message: never
+spring:
+  datasource:
+    url: ${DRAMA_DB_URL}
+    username: ${DRAMA_DB_USER}
+    password: ${DRAMA_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 9MB
+      max-request-size: 10MB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never

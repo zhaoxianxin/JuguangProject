@@ -1,0 +1,21 @@
+node_modules/
+.expo/
+dist/
+web-build/
+backend/target/
+.local/
+.env
+.env.local
+*.log
+.DS_Store
+.m2/
+dist-native/
+*.tsbuildinfo
+__pycache__/
+
+# Production signing credentials
+*.p12
+*.jks
+*.p8
+*service-account*.json
+android-signing.properties

@@ -1,0 +1,50 @@
+# 配置参考，业务代码实现后使用；环境变量必填，无生产密钥默认值。
+spring:
+  datasource:
+    url: ${DRAMA_DB_URL:jdbc:mysql://127.0.0.1:3306/ai_drama?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
+    username: ${DRAMA_DB_USER}
+    password: ${DRAMA_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 9MB
+      max-request-size: 10MB
+server:
+  port: 8080
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+drama:
+  media-root: ${DRAMA_MEDIA_ROOT}
+  media-public-base-url: ${DRAMA_MEDIA_BASE_URL:http://localhost:8081}
+  media-signing-key: ${DRAMA_MEDIA_SIGNING_KEY}
+  phone-encryption-key: ${DRAMA_PHONE_ENCRYPTION_KEY}
+  phone-hmac-key: ${DRAMA_PHONE_HMAC_KEY}
+  jwt-private-key-path: ${DRAMA_JWT_PRIVATE_KEY_PATH}
+  jwt-public-key-path: ${DRAMA_JWT_PUBLIC_KEY_PATH}
+  upload:
+    max-source-bytes: 2147483648
+    chunk-bytes: 8388608
+  worker:
+    enabled: false # 独立 Worker profile 才启用
+    concurrency: 1
+    lease-seconds: 120
+  sms:
+    provider: local-stub # 只能在 local profile 使用
+  cors-allowed-origins:
+    - http://localhost:5173

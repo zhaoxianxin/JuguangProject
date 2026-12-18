@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>EXUpdatesCheckOnLaunch</key>
+    <string>NEVER</string>
+    <key>EXUpdatesEnableBsdiffPatchSupport</key>
+    <true/>
+    <key>EXUpdatesEnabled</key>
+    <true/>
+    <key>EXUpdatesLaunchWaitMs</key>
+    <integer>0</integer>
+    <key>EXUpdatesMaxUpdatesToKeep</key>
+    <integer>2</integer>
+    <key>EXUpdatesRequestHeaders</key>
+    <dict>
+      <key>X-Juguang-RN-Version</key>
+      <string>1.0.3</string>
+      <key>X-Juguang-RN-Build</key>
+      <string>3</string>
+    </dict>
+    <key>EXUpdatesRuntimeVersion</key>
+    <string>juguang-native-5</string>
+    <key>EXUpdatesURL</key>
+    <string>http://127.0.0.1:8080/api/v1/mobile-updates</string>
+  </dict>
+</plist>

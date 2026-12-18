@@ -1,0 +1,237 @@
+.account-panel {
+  background: #fff;
+  border: 1px solid #e8e8ef;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.account-filters,
+.account-actions,
+.account-presets,
+.account-who,
+.account-vip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.account-filters {
+  padding: 18px;
+}
+.account-filters input {
+  flex: 1;
+  min-width: 190px;
+  max-width: 340px;
+}
+.account-filters :is(input, select, button) {
+  height: 38px;
+}
+.account-panel .pagination {
+  padding: 16px 18px;
+  margin: 0;
+}
+.account-table {
+  overflow: auto;
+}
+.account-table td,
+.account-table th {
+  font-size: 12px;
+  padding: 14px 12px;
+}
+.account-table th {
+  color: #737886;
+}
+.account-table td:first-child,
+.account-table th:first-child {
+  padding-left: 20px;
+}
+.account-table td:last-child {
+  padding-right: 20px;
+}
+.account-table tr:hover td {
+  background: #fcfbfe;
+}
+.account-table td small,
+.account-fields small {
+  font-size: 11px;
+  display: block;
+  color: #858493;
+  line-height: 1.6;
+  margin-top: 3px;
+}
+.account-who {
+  flex-wrap: nowrap;
+}
+.account-who b {
+  color: #2e2c39;
+  font-size: 13px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 136px;
+}
+.account-who .avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+.account-table .text-button {
+  font-size: 12px;
+  color: #735399;
+}
+.account-table .text-button.danger,
+.account-minus {
+  color: #c13b4a;
+}
+.account-table .account-plus,
+.account-plus {
+  color: #188268;
+}
+.account-table .text-button:hover {
+  text-decoration: underline;
+}
+.account-vip {
+  color: #98621b;
+  gap: 5px;
+  font-weight: 550;
+}
+.account-table .account-money {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.account-table .account-logout {
+  color: #858493;
+  font-size: 11px;
+  padding: 2px 0;
+}
+.account-actions {
+  gap: 0 13px;
+  min-width: 201px;
+}
+.account-table .account-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 116px;
+  max-width: 245px;
+}
+.account-dialog {
+  width: min(478px, calc(100vw - 30px));
+  border: 0;
+  border-radius: 18px;
+  padding: 26px;
+  color: #302938;
+  max-height: calc(100dvh - 40px);
+  box-shadow: 0 24px 80px #17102133;
+}
+.account-dialog::backdrop {
+  background: rgba(20, 19, 29, 0.52);
+  backdrop-filter: blur(3px);
+}
+.account-dialog.account-wide {
+  width: min(810px, calc(100vw - 32px));
+}
+.account-wide header {
+  margin-bottom: 18px;
+}
+.account-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+.account-dialog .package-delete-heading p {
+  overflow-wrap: anywhere;
+}
+.account-dialog .account-icon {
+  color: #77589b;
+  background: #f2edfb;
+}
+.account-fields {
+  display: grid;
+  gap: 16px;
+  margin: 22px 0 0;
+  min-width: 0;
+  border: none;
+  padding: 0;
+}
+.account-fields label {
+  font-size: 12px;
+  color: #575467;
+}
+.account-fields :is(input, textarea, select) {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.account-fields textarea {
+  min-height: 72px;
+}
+.account-info,
+.account-balance {
+  background: #f8f7fc;
+  padding: 14px 16px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #655b74;
+  border-radius: 10px;
+}
+.account-info p {
+  margin: 0;
+}
+.account-switch {
+  display: flex;
+  gap: 4px;
+  border-radius: 10px;
+  background: #f3f2f6;
+  padding: 4px;
+}
+.account-switch button {
+  flex: 1;
+  padding: 9px;
+  border: none;
+  background: none;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #797582;
+}
+.account-switch button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 5px #19132a12;
+  color: #674595;
+  font-weight: 600;
+}
+.account-switch button:last-child[aria-pressed="true"] {
+  color: #bf3947;
+}
+.account-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  text-align: center;
+}
+.account-balance strong {
+  display: block;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.account-presets {
+  margin-top: -6px;
+}
+.account-presets button {
+  padding: 6px 10px;
+}
+.account-dialog .error-box {
+  margin-top: 12px;
+}
+@media (max-width: 880px) {
+  .account-filters {
+    padding: 12px;
+    gap: 8px;
+  }
+  .account-dialog {
+    padding: 20px;
+  }
+  .account-table td {
+    padding: 12px 10px;
+  }
+}
