@@ -1,5 +1,6 @@
 const {
   withInfoPlist,
+  withEntitlementsPlist,
   withAppDelegate,
   withDangerousMod,
   withXcodeProject,
@@ -30,6 +31,10 @@ export SKIP_BUNDLING_METRO_IP=1
 unset SKIP_BUNDLING
 `;
 module.exports = function withNativeEntry(config) {
+  config = withEntitlementsPlist(config, (mod) => {
+    mod.modResults["com.apple.developer.networking.multicast"] = true;
+    return mod;
+  });
   config = withInfoPlist(config, (mod) => {
     mod.modResults.UISupportedInterfaceOrientations =
       config.ios.infoPlist.UISupportedInterfaceOrientations;

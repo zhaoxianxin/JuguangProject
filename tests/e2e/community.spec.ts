@@ -238,6 +238,8 @@ test("comment and timestamp, spoiler reveal, VIP bullet and cast cleanup", async
   await page.getByText("完成", { exact: true }).click();
   await page.getByText("投屏", { exact: true }).click();
   await expect(page.getByText("1234 5678")).toBeVisible();
+  await expect(page.getByText("附近电视", { exact: true })).toBeVisible();
+  await expect(page.getByText("请使用 iOS 或 Android App 搜索电视。")).toBeVisible();
   await page.getByText("关闭并断开").click();
   await expect.poll(() => casts.includes("DELETE")).toBe(true);
 });

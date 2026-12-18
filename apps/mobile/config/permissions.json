@@ -9,8 +9,13 @@
   },
   "localNetwork": {
     "title": "访问本地网络",
-    "description": "允许剧光连接您所在网络中的接口服务，以加载内容、播放视频和检查应用更新。",
-    "iosUsageKey": "NSLocalNetworkUsageDescription"
+    "description": "允许剧光发现并连接同一 Wi-Fi 中的电视以投屏，同时访问所在网络的接口服务、播放视频和检查应用更新。",
+    "iosUsageKey": "NSLocalNetworkUsageDescription",
+    "androidPermissions": [
+      "android.permission.ACCESS_WIFI_STATE",
+      "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+      "android.permission.ACCESS_LOCAL_NETWORK"
+    ]
   },
   "location": {
     "title": "使用当前位置",

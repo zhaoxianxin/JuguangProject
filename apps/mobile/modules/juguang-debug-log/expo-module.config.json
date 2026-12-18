@@ -1,1 +1,12 @@
-{"platforms":["apple","android"],"apple":{"modules":["JuguangDebugLogModule"]},"android":{"modules":["com.juguang.debuglog.JuguangDebugLogModule"]}}
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["JuguangDebugLogModule", "JuguangLanCastModule"]
+  },
+  "android": {
+    "modules": [
+      "com.juguang.debuglog.JuguangDebugLogModule",
+      "com.juguang.debuglog.JuguangLanCastModule"
+    ]
+  }
+}

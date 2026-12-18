@@ -23,6 +23,7 @@ import type { NumberPage } from "@juguang/contracts";
 import type { Timeline, Message } from "./timeline";
 import { windowStart } from "./Danmaku";
 import CastPanel from "./CastPanel";
+import LanCastPanel from "../casting/LanCastPanel";
 type Panel = "comment" | "dan" | "tv" | "blocked";
 function Link({
   label,
@@ -97,6 +98,9 @@ export default function Interaction({
     [sort, order] = useState("NEW");
   const [more, expand] = useState(""),
     [revealed, reveal] = useState<string[]>([]);
+  const [lanActive, setLanActive] = useState(false),
+    [lanReset, resetLan] = useState(0);
+  const stopLan = useRef<(() => Promise<void>) | null>(null);
   const dan = panel === "dan",
     comments = panel === "comment",
     tv = panel === "tv";
@@ -134,8 +138,16 @@ export default function Interaction({
     write("");
     go(1);
   }
-  function close(resume = true) {
+  async function close(resume = true) {
     if (locked.current) return;
+    if (tv && lanActive && stopLan.current) {
+      locked.current = true;
+      try {
+        await stopLan.current();
+      } finally {
+        locked.current = false;
+      }
+    }
     Keyboard.dismiss();
     show(null);
     panelOpen(false);
@@ -320,12 +332,36 @@ export default function Interaction({
                     />
                   </View>
                 ) : (
-                  <CastPanel
-                    autoNext={autoNext}
-                    receiverTime={receiverTime}
-                    sid={sid}
-                    stamp={stamp}
-                  />
+                  <>
+                    {!lanActive ? (
+                      <CastPanel
+                        autoNext={autoNext}
+                        receiverTime={receiverTime}
+                        sid={sid}
+                        stamp={stamp}
+                      />
+                    ) : (
+                      <Button
+                        subtle
+                        title="使用浏览器配对投屏"
+                        onPress={() => {
+                          void stopLan.current?.().then(() => {
+                            resetLan((n) => n + 1);
+                            setLanActive(false);
+                          });
+                        }}
+                      />
+                    )}
+                    <LanCastPanel
+                      key={lanReset}
+                      sid={sid}
+                      stamp={stamp}
+                      autoNext={autoNext}
+                      receiverTime={receiverTime}
+                      onActive={setLanActive}
+                      stopRef={stopLan}
+                    />
+                  </>
                 )}
               </ScrollView>
             ) : panel === "blocked" ? (

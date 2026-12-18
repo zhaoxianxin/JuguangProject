@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Isolated local MySQL/API launcher. Credentials stay in ignored .local/."""
 from pathlib import Path
-import argparse,json,os,secrets,shutil,subprocess,time,signal
+import argparse,json,os,secrets,shutil,subprocess,time,signal,sys
 ROOT=Path(__file__).resolve().parents[1]; LOCAL=ROOT/'.local'; LOCAL.mkdir(exist_ok=True)
 STATE=LOCAL/'processes.json'; ENV=LOCAL/'development.json'
 def locate(env,candidates):
@@ -66,11 +66,18 @@ def main():
     if args.action=='build':subprocess.run([MVN,'-B','-ntp','-Dmaven.repo.local='+str(ROOT/'.m2'),'-f','backend/pom.xml','verify'],env=env,check=True);return
     if args.action=='restart':
         s=state()
-        if 'api' in s and alive(s['api']):
-            os.killpg(s['api'],signal.SIGTERM);time.sleep(2)
-        s.pop('api',None);STATE.write_text(json.dumps(s))
+        for name in ['api','lan-media']:
+            if name in s and alive(s[name]):os.killpg(s[name],signal.SIGTERM)
+            s.pop(name,None)
+        time.sleep(2);STATE.write_text(json.dumps(s))
     start_db(cfg)
     if args.action=='db':return
+    if cfg.get('DRAMA_LOCAL_MODE')=='true' and not env.get('DRAMA_LAN_MEDIA_ORIGIN'):
+        from lan_media_receiver import lan_address
+        address=lan_address()
+        if address:
+            env['DRAMA_LAN_MEDIA_ORIGIN']='http://'+address+':8092'
+            spawn('lan-media',[sys.executable,str(ROOT/'scripts/lan_media_receiver.py'),address])
     jars=list((ROOT/'backend/target').glob('juguang-api-*.jar'))
     if not jars:raise SystemExit('Build backend first with python3 scripts/dev.py build')
     import hashlib
