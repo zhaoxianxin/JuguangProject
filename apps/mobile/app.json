@@ -2,7 +2,7 @@
   "expo": {
     "name": "剧光",
     "slug": "juguang",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "scheme": "juguang",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
@@ -35,7 +35,7 @@
     "ios": {
       "bundleIdentifier": "com.juguang.drama.app",
       "supportsTablet": true,
-      "buildNumber": "4",
+      "buildNumber": "5",
       "icon": {
         "light": "./assets/icons/app-icon.png",
         "dark": "./assets/icons/app-icon-dark.png",
@@ -51,7 +51,7 @@
     "android": {
       "package": "com.juguang.drama.app",
       "permissions": [],
-      "versionCode": 4,
+      "versionCode": 5,
       "icon": "./assets/icons/app-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icons/android-foreground.png",
