@@ -7,6 +7,7 @@ import static com.juguang.common.Failure.check;
 import com.juguang.auth.*;
 import com.juguang.commerce.Commerce;
 import com.juguang.common.*;
+import com.juguang.library.Library;
 import jakarta.servlet.http.*;
 import java.nio.file.*;
 import java.security.SecureRandom;
@@ -24,12 +25,14 @@ public class CastController {
   private final Auth auth;
   private final Media media;
   private final Commerce commerce;
+  private final Library library;
   private final SecureRandom random = new SecureRandom();
   private static final String OWNER = "/api/v1/casts/{id}";
   private static final String COOKIE = "JG_TV";
   private static final String ACTIVE =
       """
-      SELECT c.*,p.episode_id,p.delivery_version,e.duration_ms,r.title,e.episode_no FROM tv_cast c
+      SELECT c.*,p.episode_id,p.drama_id,p.delivery_version,p.history_epoch,p.last_seq,p.history_excluded,
+      u.history_epoch user_history_epoch,e.duration_ms,r.title,e.episode_no FROM tv_cast c
       JOIN app_session a ON a.id=c.login_id AND a.user_id=c.user_id AND a.revoked_at IS NULL AND a.expires_at>UTC_TIMESTAMP(3)
       JOIN app_user u ON u.id=c.user_id AND u.status='ACTIVE'
       JOIN play_session p ON p.id=c.session_id AND p.user_id=c.user_id AND p.revoked_at IS NULL AND p.expires_at>UTC_TIMESTAMP(3)
@@ -37,12 +40,13 @@ public class CastController {
       WHERE c.expires_at>UTC_TIMESTAMP(3) AND (c.last_seen IS NULL OR c.last_seen>DATE_SUB(UTC_TIMESTAMP(3),INTERVAL 45 SECOND)) AND
       """;
 
-  public CastController(Db d, Crypto c, Auth a, Media m, Commerce store) {
+  public CastController(Db d, Crypto c, Auth a, Media m, Commerce store, Library l) {
     db = d;
     crypto = c;
     auth = a;
     media = m;
     commerce = store;
+    library = l;
   }
 
   private void vip(long uid) {
@@ -60,11 +64,11 @@ public class CastController {
     return e;
   }
 
-  public record Position(long positionMs) {}
+  public record Position(long positionMs, Boolean autoNext) {}
 
   public record Pair(String code) {}
 
-  public record Command(String action, long positionMs) {}
+  public record Command(String action, long positionMs, Long episodeId) {}
 
   @PostMapping("/api/v1/play-sessions/{sid}/cast")
   @Transactional
@@ -78,19 +82,22 @@ public class CastController {
         "INVALID_ARGUMENT",
         "投屏时间点无效");
     auth.rate("cast:start:" + uid, 60, 8);
+    @SuppressWarnings("unchecked")
+    var playback = (Map<String, Object>) media.play(db.number(e, "id"), uid, "tv:" + sid);
     db.update("DELETE FROM tv_cast WHERE user_id=?", uid);
     String code = String.format(Locale.ROOT, "%08d", random.nextInt(100000000));
     long id =
         db.id(
             "INSERT INTO"
-                + " tv_cast(user_id,session_id,login_id,code_hash,expires_at,position_ms,target_ms)"
-                + " VALUES(?,?,?,?,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 2 MINUTE),?,?)",
+                + " tv_cast(user_id,session_id,login_id,code_hash,expires_at,position_ms,target_ms,auto_next)"
+                + " VALUES(?,?,?,?,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 2 MINUTE),?,?,?)",
             uid,
-            sid,
+            Long.parseLong(playback.get("playSessionId").toString()),
             auth.appLoginId(q),
             crypto.hmac("cast:" + code),
             pos.positionMs,
-            pos.positionMs);
+            pos.positionMs,
+            !Boolean.FALSE.equals(pos.autoNext));
     return ok(
         map(
             "id",
@@ -125,6 +132,10 @@ public class CastController {
         map(
             "connected",
             row.get("receiver_hash") != null,
+            "episodeId", row.get("episode_id").toString(),
+            "autoNext", Commerce.flag(row.get("auto_next")),
+            "ended", row.get("end_reason") != null,
+            "endReason", row.get("end_reason"),
             "title",
             row.get("title"),
             "episodeNo",
@@ -147,8 +158,12 @@ public class CastController {
   }
 
   @PatchMapping(OWNER)
+  @Transactional
   Object command(@PathVariable long id, @RequestBody Command cmd, HttpServletRequest q) {
+    db.one("SELECT id FROM app_user WHERE id=? FOR UPDATE", auth.user(q, true));
     var r = owner(id, q);
+    check(cmd.episodeId == null || cmd.episodeId == db.number(r, "episode_id"),
+        409, "EPISODE_CHANGED", "电视已切换到下一集，请稍后重试");
     check(r.get("receiver_hash") != null, 409, "NOT_PAIRED", "请先连接电视");
     check(
         cmd.action != null
@@ -160,15 +175,17 @@ public class CastController {
         "无效的投屏操作");
     if ("SEEK".equals(cmd.action))
       db.update(
-          "UPDATE tv_cast SET target_ms=?,position_ms=?,revision=revision+1 WHERE id=?",
+          "UPDATE tv_cast SET target_ms=?,position_ms=?,end_reason=NULL,revision=revision+1 WHERE id=?",
           cmd.positionMs,
           cmd.positionMs,
+          id);
+    else if ("PLAY".equals(cmd.action))
+      db.update(
+          "UPDATE tv_cast SET paused=FALSE,target_ms=IF(end_reason IS NOT NULL,0,position_ms),"
+              + " position_ms=IF(end_reason IS NOT NULL,0,position_ms),end_reason=NULL,revision=revision+1 WHERE id=?",
           id);
     else
-      db.update(
-          "UPDATE tv_cast SET paused=?,target_ms=position_ms,revision=revision+1 WHERE id=?",
-          cmd.action.equals("PAUSE"),
-          id);
+      db.update("UPDATE tv_cast SET paused=TRUE,target_ms=position_ms,revision=revision+1 WHERE id=?", id);
     return state(owner(id, q));
   }
 
@@ -224,10 +241,28 @@ public class CastController {
 
   public record Pulse(long positionMs, long revision) {}
 
+  private Map<String, Object> lockReceiver(String token) {
+    var row = receiver(token);
+    // Match the user -> session lock order used by history writes and session creation.
+    db.one("SELECT id FROM app_user WHERE id=? FOR UPDATE", row.get("user_id"));
+    db.one("SELECT id FROM tv_cast WHERE id=? FOR UPDATE", row.get("id"));
+    return receiver(token);
+  }
+
+  private void progress(Map<String, Object> row, long position) {
+    if (!Commerce.flag(row.get("history_excluded"))
+        && db.number(row, "history_epoch") == db.number(row, "user_history_epoch"))
+      library.progress(db.number(row, "user_id"), db.number(row, "session_id"),
+          db.number(row, "history_epoch"), db.number(row, "last_seq") + 1, position);
+  }
+
   @PostMapping("/tv/api/pulse")
+  @Transactional
   Object pulse(
       @CookieValue(name = COOKIE, required = false) String token, @RequestBody Pulse pulse) {
-    var r = receiver(token);
+    var r = lockReceiver(token);
+    // A heartbeat from the previous episode must not overwrite the new episode's progress.
+    if (pulse.revision != db.number(r, "revision")) return state(r);
     check(
         pulse.positionMs >= 0 && pulse.positionMs <= db.number(r, "duration_ms"),
         400,
@@ -239,6 +274,51 @@ public class CastController {
         pulse.revision,
         pulse.positionMs,
         r.get("id"));
+    progress(r, pulse.positionMs);
+    return state(receiver(token));
+  }
+
+  public record Next(long episodeId) {}
+
+  @PostMapping("/tv/api/next")
+  @Transactional
+  Object next(@CookieValue(name = COOKIE, required = false) String token, @RequestBody Next next) {
+    var row = lockReceiver(token);
+    // Retrying a completed transition returns the current episode instead of skipping another one.
+    if (next.episodeId != db.number(row, "episode_id") || row.get("end_reason") != null)
+      return state(row);
+    progress(row, db.number(row, "duration_ms"));
+    String reason = "DISABLED";
+    if (Commerce.flag(row.get("auto_next"))) {
+      var episodes = db.list("SELECT id FROM episode WHERE revision_id=(SELECT revision_id FROM episode WHERE id=?)"
+          + " AND episode_no>? ORDER BY episode_no LIMIT 1", row.get("episode_id"), row.get("episode_no"));
+      reason = "SERIES_END";
+      if (!episodes.isEmpty()) {
+        Map<String, Object> episode = null;
+        try {
+          episode = media.playable(db.number(episodes.getFirst(), "id"));
+        } catch (Failure failure) {
+          if (failure.status != 404) throw failure;
+        }
+        reason = "UNAVAILABLE";
+        if (episode != null) {
+          @SuppressWarnings("unchecked")
+          var access = (Map<String, Object>) commerce.access(db.number(row, "user_id"), episode);
+          reason = "LOCKED";
+          if (Commerce.flag(access.get("canWatch"))) {
+            @SuppressWarnings("unchecked")
+            var playback = (Map<String, Object>) media.play(db.number(episode, "id"),
+                db.number(row, "user_id"), "tv:" + row.get("id"));
+            db.update("UPDATE tv_cast SET session_id=?,position_ms=0,target_ms=0,paused=FALSE,"
+                + "revision=revision+1,last_seen=UTC_TIMESTAMP(3) WHERE id=?",
+                Long.parseLong(playback.get("playSessionId").toString()), row.get("id"));
+            return state(receiver(token));
+          }
+        }
+      }
+    }
+    db.update("UPDATE tv_cast SET end_reason=?,paused=TRUE,position_ms=?,target_ms=?,revision=revision+1"
+        + " WHERE id=?", reason, row.get("duration_ms"), row.get("duration_ms"), row.get("id"));
     return state(receiver(token));
   }
 
@@ -248,12 +328,14 @@ public class CastController {
     return ok(map("stopped", true));
   }
 
-  @GetMapping("/tv/api/stream/{file}")
+  @GetMapping({"/tv/api/stream/{file}", "/tv/api/stream/{episodeId}/{file}"})
   ResponseEntity<?> stream(
-      @CookieValue(name = COOKIE, required = false) String token, @PathVariable String file)
+      @CookieValue(name = COOKIE, required = false) String token, @PathVariable String file,
+      @PathVariable(required = false) Long episodeId)
       throws Exception {
     check(file.matches("[a-zA-Z0-9_-]+\\.(m3u8|ts|mp4|vtt)"), 400, "BAD_FILE", "播放资源无效");
     var r = receiver(token);
+    check(episodeId == null || episodeId == db.number(r, "episode_id"), 410, "EPISODE_CHANGED", "已切换剧集");
     var ep = media.playable(db.number(r, "episode_id"));
     Path path = media.path("processed/" + ep.get("media_asset_id") + "/" + file);
     check(Files.isRegularFile(path), 404, "NOT_FOUND", "资源不可用");

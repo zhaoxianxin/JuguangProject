@@ -67,8 +67,8 @@ def verify_community(client, sql, origin):
     person.request(api+"messages/"+peer["id"]+"/block",method="PUT")
     assert not person.request(moments)
     viewer.request(cast,{"positionMs":0},status=403)
-    def begin():
-        return person.request(cast,{"positionMs":500})
+    def begin(auto=True):
+        return person.request(cast,{"positionMs":500,"autoNext":auto})
     c=begin()
     data={"code":c["pairingCode"]}
     tv.request("/tv/api/pair",data)
@@ -78,7 +78,25 @@ def verify_community(client, sql, origin):
     assert b"#EXTM3U" in tv.request("/tv/api/stream/index.m3u8",raw=True)
     c=begin()
     tv.request("/tv/api/stream/index.m3u8",status=404)
+    credits = person.request(api+"me/credits?page=1&pageSize=10")["total"]
     subprocess.run(["node","scripts/verify_tv.cjs"],input=json.dumps(dict(origin=origin,code=c["pairingCode"],id=c["id"],access=person.token)),text=True,check=True)
+    assert person.request(api+"me/credits?page=1&pageSize=10")["total"] == credits
+    c=begin(False)
+    tv.request("/tv/api/pair",{"code":c["pairingCode"]})
+    end = tv.request("/tv/api/next",{"episodeId":one["id"]})
+    assert end["ended"] and end["endReason"]=="DISABLED" and end["episodeId"]==one["id"]
+    assert tv.request("/tv/api/next",{"episodeId":one["id"]})["revision"]==end["revision"]
+    restarted=person.request(api+"casts/"+c["id"],{"action":"PLAY","positionMs":0},"PATCH")
+    assert not restarted["ended"] and restarted["targetMs"]==0
+    c=begin()
+    tv.request("/tv/api/pair",{"code":c["pairingCode"]})
+    sql(f"UPDATE episode SET status='DRAFT' WHERE id={int(two['id'])}")
+    try:
+        end=tv.request("/tv/api/next",{"episodeId":one["id"]})
+        assert end["ended"] and end["endReason"]=="UNAVAILABLE"
+    finally:
+        sql(f"UPDATE episode SET status='PUBLISHED' WHERE id={int(two['id'])}")
+    print("PASS 连播不扣积分、关闭连播、下集不可用、重复结束和重播")
     c=begin()
     tv.request("/tv/api/pair",{"code":c["pairingCode"]})
     sql(f"UPDATE store_purchase SET revoked=1 WHERE user_id={uid}")

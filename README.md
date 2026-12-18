@@ -48,7 +48,7 @@ npm run mobile
 
 `npm run mobile` 仅启动端口 8082 的浏览器预览。原生 App 已移除开发客户端，Debug / Release 都包含 RN 页面及资源，不需要启动 Metro 或配置服务器地址；先按 [移动端架构说明](docs/MOBILE_ARCHITECTURE.md) 重新编译安装。
 
-启动脚本创建项目专用 MySQL：127.0.0.1:3307，库名 `ai_drama`，数据保存在 `.local/mysql-data`。不连接其他项目的 3306 数据库。数据库与账号密钥随机生成，保存在权限为 600 的 `.local/development.json`，不进入版本控制。Flyway 启动时自动执行尚未应用的迁移，当前包含 V18 App 用户账户管理。
+启动脚本创建项目专用 MySQL：127.0.0.1:3307，库名 `ai_drama`，数据保存在 `.local/mysql-data`。不连接其他项目的 3306 数据库。数据库与账号密钥随机生成，保存在权限为 600 的 `.local/development.json`，不进入版本控制。Flyway 启动时自动执行尚未应用的迁移，当前包含 V18 App 用户账户管理和 V19 投屏连播配置。
 
 后台账号：`editor`（编辑）、`reviewer`（审核与 App 用户账户管理）、`operator`（发布运营与后台团队账号管理），各账号密码不同，请在 `.local/development.json` 中查看对应 `DRAMA_*_PASSWORD`。也可由 operator 创建其他团队账号。
 

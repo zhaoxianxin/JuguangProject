@@ -7,8 +7,8 @@ from ipaddress import ip_address, ip_network
 import re
 
 PRIVATE = tuple(map(ip_network, ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12", "127.0.0.0/8"]))
-GET = re.compile(r"/tv(?:/|/index\.html|/screen\.(?:css|js)|/hls\.light\.min\.js|/LICENSE|/api/stream/[\w-]+\.(?:m3u8|ts|mp4|vtt))?")
-POST = re.compile(r"/tv/api/(?:pair|pulse|leave)")
+GET = re.compile(r"/tv(?:/|/index\.html|/screen\.(?:css|js)|/hls\.light\.min\.js|/LICENSE|/api/stream/(?:[0-9]+/)?[\w-]+\.(?:m3u8|ts|mp4|vtt))?")
+POST = re.compile(r"/tv/api/(?:pair|pulse|leave|next)")
 
 class Receiver(BaseHTTPRequestHandler):
     def log_message(self, *args):

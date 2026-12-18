@@ -25,7 +25,7 @@
             placeholder="00000000"
           /><button>连接并播放</button>
         </form>
-        <p id="hint" role="status">仅为当前一集授权，无需在电视上登录</p>
+        <p id="hint" role="status">仅为当前作品授权，无需在电视上登录</p>
       </section>
       <section id="screen" hidden>
         <video playsinline disablepictureinpicture></video>
@@ -33,6 +33,7 @@
           <span id="title"></span><button id="leave">断开</button>
         </header>
         <button hidden id="start">点击播放</button>
+        <p id="status" role="status" aria-live="polite"></p>
       </section>
     </main>
     <script src="hls.light.min.js"></script>

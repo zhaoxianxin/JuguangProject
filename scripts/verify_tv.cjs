@@ -11,6 +11,13 @@ const fs = require("node:fs");
       viewport: { width: 1120, height: 630 },
     });
     page.setDefaultTimeout(10000);
+    const ownerState = async () => {
+      const response = await fetch(origin + "/api/v1/casts/" + id, {
+        headers: { Authorization: "Bearer " + access },
+      });
+      assert.equal(response.status, 200);
+      return (await response.json()).data;
+    };
     const command = async (action, positionMs = 0) => {
       const r = await fetch(origin + "/api/v1/casts/" + id, {
         method: action === "STOP" ? "DELETE" : "PATCH",
@@ -66,9 +73,60 @@ const fs = require("node:fs");
     );
     await command("PLAY");
     await page.waitForFunction(() => !document.querySelector("video").paused);
+    const first = await ownerState();
+    const cookie = (await page.context().cookies()).find(
+      (c) => c.name === "JG_TV",
+    ).value;
+    const finish = async () => {
+      await page.locator("video").evaluate(async (v) => {
+        v.currentTime = v.duration - 0.3;
+        await v.play();
+      });
+    };
+    await finish();
+    await page.waitForFunction(() =>
+      document.querySelector("#title").textContent.includes("第 2 集"),
+    );
+    await page.waitForFunction(
+      () =>
+        document.querySelector("video").videoWidth > 0 &&
+        !document.querySelector("video").paused,
+    );
+    const second = await ownerState();
+    assert.notEqual(first.episodeId, second.episodeId);
+    assert.equal(second.episodeNo, 2);
+    assert.equal(
+      (await page.context().cookies()).find((c) => c.name === "JG_TV").value,
+      cookie,
+    );
+    const duplicate = await page.request.post(origin + "/tv/api/next", {
+      data: { episodeId: first.episodeId },
+    });
+    assert.equal((await duplicate.json()).data.episodeId, second.episodeId);
+    const stale = await page.request.post(origin + "/tv/api/pulse", {
+      data: { positionMs: 999999999, revision: first.revision },
+    });
+    assert.equal(stale.status(), 200);
+    assert.equal((await stale.json()).data.episodeId, second.episodeId);
+    const oldSegment = await page.request.get(
+      origin + "/tv/api/stream/" + first.episodeId + "/index.m3u8",
+    );
+    assert.equal(oldSegment.status(), 410);
+    await finish();
+    await page.getByText("本剧已播完", { exact: true }).waitFor();
+    assert.equal((await ownerState()).ended, true);
+    assert.equal(await page.locator("#pair").isVisible(), false);
+    await command("PLAY");
+    await page.waitForFunction(
+      () =>
+        !document.querySelector("video").paused &&
+        document.querySelector("video").currentTime < 3,
+    );
     await command("STOP");
     await page.getByText("投屏已结束，可重新连接").waitFor();
-    console.log("PASS TV browser HLS, pause, seek, resume, remote revocation");
+    console.log(
+      "PASS TV HLS, remote controls, automatic next episode, stable pairing, stale requests, series end and replay",
+    );
   } finally {
     await browser.close();
   }

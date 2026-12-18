@@ -156,8 +156,15 @@ test("local HLS follows portrait and landscape in fullscreen without reloading o
   await expect
     .poll(() => accesses.at(-1))
     .toBe("/api/v1/episodes/" + items[1].id + "/access");
-  if (!items[1].isFree)
+  if (!items[1].isFree) {
+    await expect(
+      page.getByText("下一集尚未解锁，可在选集中查看解锁权益。"),
+    ).toBeVisible();
+    await expect(prev).toBeDisabled();
+    await expect(next).toBeEnabled();
+    await next.click();
     await expect(page.getByText("登录查看解锁权益")).toBeVisible();
+  }
   if (items[1].isFree)
     await page.getByRole("button", { name: "返回普通播放" }).click();
   await expect(prev).toBeEnabled();

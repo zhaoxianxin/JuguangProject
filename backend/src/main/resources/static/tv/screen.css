@@ -94,3 +94,13 @@ header button {
   left: 50%;
   transform: translate(-50%, -50%);
 }
+#status {
+  position: fixed;
+  bottom: 8%;
+  left: 0;
+  right: 0;
+  background: #000b;
+}
+#status:empty {
+  display: none;
+}

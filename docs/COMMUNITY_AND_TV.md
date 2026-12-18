@@ -2,10 +2,10 @@
 
 ## 从哪里开始
 
-1. 在根目录执行 `npm ci`，再用 `python3 scripts/dev.py build` 构建 Java 服务。电视页使用本地依赖中的 HLS.js 和许可证，构建时会一起打进 JAR。已有环境启动或重启后，Flyway 自动执行 V16。
+1. 在根目录执行 `npm ci`，再用 `python3 scripts/dev.py build` 构建 Java 服务。电视页使用本地依赖中的 HLS.js 和许可证，构建时会一起打进 JAR。已有环境启动或重启后，Flyway 自动执行尚未应用的迁移，包括 V16 互动和 V19 投屏连播。
 2. 更新管理端，用 reviewer 登录，在「互动审核」处理评论、弹幕与举报。老标签页若没有新菜单，请重新登录以获取权限。
 3. 横屏播放器引入时的运行时为 `juguang-native-4`，当前分享功能使用 [juguang-native-5](SHARING.md)。通过 [Xcode](IOS_XCODE.md) 或 [Android Studio](ANDROID_STUDIO.md) 重新编译安装一次。旧版 iPhone 安装包未声明横屏方向，需要更新安装包。相同运行时的后续纯 RN 改动仍可按 [更新包流程](APP_PACKAGES.md) 发布。
-4. 进入可观看剧集，在视频下方选择「聊聊这一集…」「弹幕」或「投屏」。打开面板时暂停手机播放。关闭后按之前的播放状态继续。
+4. 进入可观看剧集，在视频下方选择「聊聊这一集…」「弹幕」或「投屏」。打开面板时暂停手机播放。普通互动面板关闭后按之前的播放状态继续；投屏关闭后回到电视最近播放的剧集和进度。
 
 ## 评论与弹幕
 
@@ -35,7 +35,7 @@ python3 scripts/tv_receiver.py 192.168.1.25
 
 - 转发脚本不会改变 Java 端口的监听范围。若原有开发设置为 `DRAMA_BIND=0.0.0.0`，局域网内可达 8080 的机器也可能直接访问该端口上的业务接口。只需要在局域网公开电视页时，请让 Java 仅监听回环地址并使用上述转发脚本。
 - 正式环境部署同源的 HTTPS 电视页和接收接口，设置服务进程的 `DRAMA_TV_URL` 为含 `/tv/` 的完整外部地址，确保服务正确识别 HTTPS。不要把本地 HTTP 转发脚本暴露到公网。
-- 投屏码有效 120 秒，成功使用后立即失效。每个账号仅保留最新投屏，限当前一集。手机可暂停、继续、快进或后退 10 秒。关闭面板会主动断开，手机回到最近一次同步的位置。
+- 投屏码有效 120 秒，成功使用后立即失效。每个账号仅保留最新投屏。投屏沿用播放器的「自动播放下一集」开关，播完由服务端重新检查同一作品下一集的可用性和观看权限；免费、已解锁或会员可看的下一集自动播放，不会自动扣积分。关闭连播、下集不可用或最后一集播完时保留连接并显示结束原因，可在 App 重播。手机可暂停、继续、快进或后退 10 秒，切集后遥控器同步新集数。关闭面板会主动断开，手机回到电视最近播放的集数和进度。
 - 电视仅持有路径限制在 `/tv/api` 的 HttpOnly、SameSite=Strict 接收凭证，不获取 App 访问令牌。每个分片和心跳都会检查会员、账号、登录和播放会话、内容版本。接收授权最长 2 小时，连续 45 秒未收到心跳将失效。退出登录、播放会话过期、下架或会员失效也会中止后续授权。
 
 ## 播放保护与设备验收
@@ -47,7 +47,7 @@ iOS 不能保证拦截单次截图，Web 和电视浏览器也不能保证阻止
 - 先开启录屏再进入剧集、播放中开启录屏、停止录屏并恢复。检查视频与声音、进度以及退出播放后的其他页面。
 - 开启系统自动旋转，分别竖持和横持进入全屏。播放中和暂停时来回旋转，核对画面比例、弹幕、进度与倍速。横屏退出后确认恢复竖屏。
 - 切换后台、从最近任务恢复、锁屏、连续切集。检查遮挡层清理和播放授权恢复。
-- 真实电视输入投屏码，确认遥控、网络中断、关闭面板、过期码重用和会员失效。检查电视与手机不会同时出声。
+- 真实电视输入投屏码，确认自动进入已解锁下一集、关闭连播、未解锁或下集下架时停播、最后一集播完后的重播。切集后检查暂停和快进仍作用于新一集，关闭投屏回到本机时集数和进度一致。再检查网络中断、过期码重用和会员失效，确认电视与手机不会同时出声。
 
 ## 接口速查
 
@@ -58,10 +58,12 @@ iOS 不能保证拦截单次截图，Web 和电视浏览器也不能保证阻止
 | `/api/v1/messages/{id}` | DELETE 删除本人内容。追加 /like、/unlike、/flag 或 /block 并用 PUT 执行互动。 |
 | `/api/v1/me/blocked` | GET 查看屏蔽名单。追加 /{id} 并用 DELETE 取消屏蔽。 |
 | `/admin/v1/community` | GET 分页查询。PATCH /{id} 传 action、version。 |
-| `/api/v1/play-sessions/{sid}/cast` | POST 传 positionMs 创建投屏。 |
-| `/api/v1/casts/{id}` | GET 查询，PATCH 传 action 和 positionMs 遥控，DELETE 断开。 |
-| `/tv/api/` | 接收页以 POST 调用 pair、pulse、leave，以 GET 请求 stream 下的播放列表和媒体。 |
+| `/api/v1/play-sessions/{sid}/cast` | POST 传 positionMs 和 autoNext 创建投屏，autoNext 缺省为 true。 |
+| `/api/v1/casts/{id}` | GET 查询，PATCH 传 action、positionMs 和当前 episodeId 遥控，DELETE 断开。 |
+| `/tv/api/` | 接收页以 POST 调用 pair、pulse、next、leave；next 传本集 episodeId，重复请求不会跳过下一集；GET 请求 stream/{episodeId}/ 下的播放列表和媒体，旧集分片在切集后失效。 |
 
 ## 自动验证
 
-`python3 scripts/test_viewer_experience.py` 使用隔离数据库和独立服务，验证权限、审核、可见性、高能统计、配对和真实浏览器 HLS 遥控。测试会员仅在临时库创建，结束后清理。启动 API、管理后台和移动端 Web 预览并备好演示片后，执行 `node_modules/.bin/playwright test tests/e2e/community.spec.ts tests/e2e/viewer-live.spec.ts --timeout=90000`。界面测试用可控的互动数据，真实媒体测试使用演示片。浏览器测试无法验证原生防录屏行为。
+`python3 scripts/test_viewer_experience.py` 使用隔离数据库和独立服务，验证权限、审核、可见性、高能统计、配对和真实浏览器 HLS 遥控、连播、重复请求与旧集分片隔离。测试会员仅在临时库创建，结束后清理。启动 API、管理后台和移动端 Web 预览并备好演示片后，执行 `node_modules/.bin/playwright test tests/e2e/community.spec.ts tests/e2e/viewer-live.spec.ts --timeout=90000`。界面测试用可控的互动数据，真实媒体测试使用演示片。浏览器测试无法验证原生防录屏行为。
+
+本机自动连播在当前集结束后先查询下一集 `/access`，仅 `canWatch=true` 时创建下一集播放会话；未解锁时停留当前集并提示，不自动打开扣费流程。`tests/e2e/autoplay.spec.ts` 覆盖已解锁连播、未解锁停播和投屏返回后同步集数与进度。

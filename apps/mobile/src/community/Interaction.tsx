@@ -69,6 +69,8 @@ type Props = {
   setMode: (n: number) => void;
   invalidate: () => void;
   panelOpen: (b: boolean) => void;
+  autoNext: boolean;
+  onCastReturn: (episodeId: string, positionMs: number) => void;
 };
 export default function Interaction({
   episode,
@@ -79,6 +81,8 @@ export default function Interaction({
   setMode,
   invalidate,
   panelOpen,
+  autoNext,
+  onCastReturn,
 }: Props) {
   const { session } = useSession(),
     { wallet } = useBilling();
@@ -112,7 +116,9 @@ export default function Interaction({
   );
   const wasPlaying = useRef(false),
     locked = useRef(false),
-    receiverTime = useRef<number | null>(null);
+    receiverTime = useRef<{ episodeId: string; positionMs: number } | null>(
+      null,
+    );
   function open(next: Panel) {
     if (!panel) {
       wasPlaying.current = timeline.playing;
@@ -133,9 +139,14 @@ export default function Interaction({
     Keyboard.dismiss();
     show(null);
     panelOpen(false);
-    if (resume && (wasPlaying.current || tv))
+    if (resume && tv && receiverTime.current?.episodeId)
+      onCastReturn(
+        receiverTime.current.episodeId,
+        receiverTime.current.positionMs,
+      );
+    else if (resume && (wasPlaying.current || tv))
       timeline.driver?.seek(
-        tv ? (receiverTime.current ?? timeline.ms) : timeline.ms,
+        tv ? (receiverTime.current?.positionMs ?? timeline.ms) : timeline.ms,
         wasPlaying.current,
       );
     receiverTime.current = null;
@@ -301,7 +312,7 @@ export default function Interaction({
                     <Text style={s.label}>大屏接着看</Text>
                     <Text style={styles.muted}>
                       VIP
-                      可将当前一集投到电视浏览器，手机用作遥控器。电视无需登录。
+                      可将当前作品投到电视浏览器，已解锁剧集可连续播放，手机用作遥控器。电视无需登录。
                     </Text>
                     <Button
                       title={session ? "查看会员方案" : "登录查看会员权益"}
@@ -310,6 +321,7 @@ export default function Interaction({
                   </View>
                 ) : (
                   <CastPanel
+                    autoNext={autoNext}
                     receiverTime={receiverTime}
                     sid={sid}
                     stamp={stamp}

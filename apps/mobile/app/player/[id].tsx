@@ -43,6 +43,11 @@ export default function PlayerPage() {
     [message, setMessage] = useState("");
   const { session: login, ready } = useSession();
   const { rate, autoNext, change } = usePlaybackPreferences();
+  const castResume = React.useRef<{ id: string; positionMs: number } | null>(
+    null,
+  );
+  const completing = React.useRef(false);
+  const completion = React.useRef(0);
   const [settings, showSettings] = useState(false);
   const timeline = React.useMemo(
     () => createTimeline(),
@@ -114,7 +119,15 @@ export default function PlayerPage() {
         });
       })
       .then((x) => {
-        if (alive && x) setSession(x);
+        if (alive && x) {
+          const resume = castResume.current;
+          setSession(
+            resume?.id === id
+              ? { ...x, resumePositionMs: resume.positionMs }
+              : x,
+          );
+          castResume.current = null;
+        }
       })
       .catch((e) => {
         if (alive) setError(e.message);
@@ -125,6 +138,45 @@ export default function PlayerPage() {
   }, [id, ready, version, login?.user.id, !!billing.wallet?.isMember]);
   const index = episodes?.items.findIndex((e) => e.id === id) ?? -1;
   const current = episodes?.items[index];
+  useEffect(() => {
+    completion.current++;
+    completing.current = false;
+    return () => {
+      completion.current++;
+    };
+  }, [id, session?.playSessionId, autoNext, picker, settings, discussing]);
+  async function finish() {
+    if (completing.current) return;
+    if (!autoNext || index < 0 || picker || settings || discussing) {
+      if (full) exit();
+      setMessage("本集已播完，可选集或重播。");
+      return;
+    }
+    const next = episodes?.items[index + 1];
+    if (!next) {
+      if (full) exit();
+      setMessage("这一部暂时看到这里，更多好故事在剧场等你。");
+      return;
+    }
+    completing.current = true;
+    const key = ++completion.current;
+    try {
+      const access = await api<Access>("/episodes/" + next.id + "/access");
+      if (completion.current !== key) return;
+      if (access.canWatch) setId(next.id);
+      else {
+        if (full) exit();
+        setMessage("下一集尚未解锁，可在选集中查看解锁权益。");
+      }
+    } catch {
+      if (completion.current === key) {
+        if (full) exit();
+        setMessage("暂时无法确认下一集的观看权益，请稍后重试。");
+      }
+    } finally {
+      if (completion.current === key) completing.current = false;
+    }
+  }
   // Never conceal the unlock prompt or the recovery action behind fullscreen.
   useEffect(() => {
     if (full && (error || rights?.canWatch === false)) exit();
@@ -223,14 +275,7 @@ export default function PlayerPage() {
             timeline={timeline}
             rate={rate}
             durationMs={current?.durationMs}
-            onNext={() => {
-              if (autoNext && index >= 0 && !picker && !settings && !discussing)
-                move(1);
-              else {
-                if (full) exit();
-                setMessage("本集已播完，可选集或重播。");
-              }
-            }}
+            onNext={() => void finish()}
             onSwipe={move}
             onError={setError}
             onEpoch={() => setVersion((v) => v + 1)}
@@ -433,6 +478,12 @@ export default function PlayerPage() {
         )}
         {session && (
           <Interaction
+            autoNext={autoNext}
+            onCastReturn={(episodeId, positionMs) => {
+              castResume.current = { id: episodeId, positionMs };
+              if (episodeId === id) setVersion((v) => v + 1);
+              else setId(episodeId);
+            }}
             key={session.playSessionId}
             episode={id}
             sid={session.playSessionId}

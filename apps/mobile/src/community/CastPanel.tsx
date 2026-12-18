@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Text, View, ActivityIndicator, StyleSheet } from "react-native";
 import { api, post } from "../api";
+import { ApiError } from "@juguang/contracts";
 import { clock } from "../Viewing";
 import { s, colors, Button } from "../ui";
 
@@ -11,6 +12,8 @@ type Pair = {
   expiresIn: number;
 };
 type State = {
+  episodeId: string;
+  ended: boolean;
   connected: boolean;
   paused: boolean;
   title: string;
@@ -24,9 +27,14 @@ export default function CastPanel({
   sid,
   stamp,
   receiverTime,
+  autoNext,
 }: {
   sid: string;
-  receiverTime: React.MutableRefObject<number | null>;
+  receiverTime: React.MutableRefObject<{
+    episodeId: string;
+    positionMs: number;
+  } | null>;
+  autoNext: boolean;
   stamp: number;
 }) {
   const [pair, set] = useState<Pair | null>(null),
@@ -48,13 +56,16 @@ export default function CastPanel({
         const value = await api<State>("/casts/" + id);
         if (dead) return;
         display(value);
-        if (value.connected) receiverTime.current = value.positionMs;
+        if (value.connected) receiverTime.current = value;
         timer = setTimeout(poll, 1800);
       } catch (e) {
         if (!dead) fail("连接已中断或投屏码已过期，请重新配对。");
       }
     }
-    void post<Pair>("/play-sessions/" + sid + "/cast", { positionMs: stamp })
+    void post<Pair>("/play-sessions/" + sid + "/cast", {
+      positionMs: stamp,
+      autoNext,
+    })
       .then((r) => {
         if (dead) {
           void stop(r.id);
@@ -83,12 +94,24 @@ export default function CastPanel({
       );
       const value = await api<State>("/casts/" + pair.id, {
         method: "PATCH",
-        body: JSON.stringify({ action, positionMs }),
+        body: JSON.stringify({
+          action,
+          positionMs,
+          episodeId: state.episodeId,
+        }),
       });
       display(value);
-      if (value.connected) receiverTime.current = value.positionMs;
+      if (value.connected) receiverTime.current = value;
     } catch (e) {
-      fail((e as Error).message);
+      if (e instanceof ApiError && e.code === "EPISODE_CHANGED") {
+        try {
+          const value = await api<State>("/casts/" + pair.id);
+          display(value);
+          if (value.connected) receiverTime.current = value;
+        } catch {
+          fail("连接已中断，请重新配对。");
+        }
+      } else fail((e as Error).message);
     } finally {
       lock(false);
     }
@@ -105,12 +128,17 @@ export default function CastPanel({
     <View style={styles.box}>
       {state?.connected ? (
         <>
-          <Text style={s.label}>正在电视播放 · 第 {state.episodeNo} 集</Text>
+          <Text style={s.label}>
+            {state.ended ? "电视播放已结束" : "正在电视播放"} · 第{" "}
+            {state.episodeNo} 集
+          </Text>
           <Text style={styles.code}>
             {clock(state.positionMs)} / {clock(state.durationMs)}
           </Text>
           <Button
-            title={state.paused ? "继续播放" : "暂停播放"}
+            title={
+              state.ended ? "重播本集" : state.paused ? "继续播放" : "暂停播放"
+            }
             disabled={busy}
             onPress={() => command(state.paused ? "PLAY" : "PAUSE")}
           />
@@ -126,7 +154,10 @@ export default function CastPanel({
               onPress={() => command("SEEK", 10000)}
             />
           </View>
-          <Text style={s.sub}>仅当前一集。关闭面板将断开电视并返回手机。</Text>
+          <Text style={s.sub}>
+            {autoNext ? "播完自动接着看已解锁的下一集。" : "自动连播已关闭。"}
+            关闭面板后在本机接着看。
+          </Text>
         </>
       ) : (
         <>
