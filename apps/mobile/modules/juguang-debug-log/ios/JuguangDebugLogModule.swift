@@ -1,11 +1,21 @@
 import ExpoModulesCore
 import Foundation
 import UIKit
+#if DEBUG && targetEnvironment(simulator)
+import Security
+#endif
 
 public class JuguangDebugLogModule: Module {
   private var shield: PlaybackShield?
   public func definition() -> ModuleDefinition {
     Name("JuguangDebugLog")
+#if DEBUG && targetEnvironment(simulator)
+    OnCreate {
+      if ProcessInfo.processInfo.arguments.contains("--check-juguang-keychain") {
+        Self.checkKeychain()
+      }
+    }
+#endif
     Events("playbackCapture")
     AsyncFunction("protectPlayback") { (active: Bool) throws -> Bool in
       self.shield?.removeFromSuperview()
@@ -44,6 +54,29 @@ public class JuguangDebugLogModule: Module {
 #endif
     }
   }
+
+#if DEBUG && targetEnvironment(simulator)
+  // Use the running app's default access group, never the user's session record.
+  private static func checkKeychain() {
+    let query: [CFString: Any] = [
+      kSecClass: kSecClassGenericPassword, kSecAttrService: "juguang.simulator.check",
+      kSecAttrAccount: UUID().uuidString
+    ]
+    var record = query
+    record[kSecValueData] = Data([1])
+    record[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlocked
+    let add = SecItemAdd(record as CFDictionary, nil)
+    let update = SecItemUpdate(query as CFDictionary, [kSecValueData: Data([2])] as CFDictionary)
+    var read = query
+    read[kSecReturnData] = true
+    var result: CFTypeRef?
+    let get = SecItemCopyMatching(read as CFDictionary, &result)
+    let remove = SecItemDelete(query as CFDictionary)
+    let matched = (result as? Data) == Data([2])
+    NSLog("[JuguangKeychain] add=%d update=%d read=%d delete=%d matched=%d",
+          add, update, get, remove, matched ? 1 : 0)
+  }
+#endif
 }
 
 // The mask is updated on the main thread before the RN player is torn down.

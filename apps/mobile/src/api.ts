@@ -11,31 +11,65 @@ let onChange: (x: Tokens | null) => void = () => {};
 export function setSessionListener(listener: typeof onChange) {
   onChange = listener;
 }
-async function read() {
-  if (Platform.OS === "web") return sessionStorage.getItem("juguang.session");
-  return SecureStore.getItemAsync("juguang.session");
-}
-export async function saveSession(value: Tokens | null) {
+const sessionKey = "juguang.session";
+let revision = 0;
+let writes = Promise.resolve();
+function activate(value: Tokens | null) {
   tokens = value;
   client.session = value;
   onChange(value);
-  const text = value ? JSON.stringify(value) : null;
-  if (Platform.OS === "web") {
-    if (text) sessionStorage.setItem("juguang.session", text);
-    else sessionStorage.removeItem("juguang.session");
-  } else if (text) await SecureStore.setItemAsync("juguang.session", text);
-  else await SecureStore.deleteItemAsync("juguang.session");
+}
+// Serialize writes so an old refresh cannot finish after logout or account switch.
+function persist(value: Tokens | null, version: number) {
+  const write = writes.then(async () => {
+    if (version !== revision) return;
+    const text = value ? JSON.stringify(value) : null;
+    if (Platform.OS === "web") {
+      if (text) sessionStorage.setItem(sessionKey, text);
+      else sessionStorage.removeItem(sessionKey);
+    } else if (text) await SecureStore.setItemAsync(sessionKey, text);
+    else await SecureStore.deleteItemAsync(sessionKey);
+  });
+  writes = write.catch(() => {});
+  return write;
+}
+// A rotated refresh token is already valid and the previous one is spent.
+// A local storage error must not turn a successful renewal into a failed API call.
+async function renewSession(value: Tokens | null) {
+  const version = ++revision;
+  activate(value);
+  try {
+    await persist(value, version);
+  } catch {
+    if (nativeLoggingEnabled)
+      console.info("[Session] Secure storage unavailable, retrying.");
+    setTimeout(() => {
+      if (version === revision) void persist(value, version).catch(() => {});
+    }, 2000);
+  }
+}
+export async function saveSession(value: Tokens | null) {
+  if (!value) return renewSession(null);
+  const version = ++revision;
+  try {
+    await persist(value, version);
+  } catch {
+    throw new Error("无法安全保存登录信息，请解锁设备后重试。");
+  }
+  if (version === revision) activate(value);
 }
 export async function restoreSession() {
+  const version = revision;
   try {
-    const raw = await read();
-    if (raw) {
-      tokens = JSON.parse(raw);
-      client.session = tokens;
-      onChange(tokens);
-    }
+    const raw =
+      Platform.OS === "web"
+        ? sessionStorage.getItem(sessionKey)
+        : await SecureStore.getItemAsync(sessionKey);
+    if (raw && version === revision) activate(JSON.parse(raw));
   } catch {
-    await saveSession(null);
+    // A locked or temporarily inaccessible keychain is not a logout request.
+    if (nativeLoggingEnabled)
+      console.info("[Session] Could not restore secure session.");
   }
 }
 export function currentSession() {
@@ -52,7 +86,7 @@ export function requestKey() {
 const client = new TokenClient<Tokens>(
   null,
   BASE + "/api/v1/auth/refresh",
-  saveSession,
+  renewSession,
   nativeLoggingEnabled ? networkLog : undefined,
   Platform.OS === "web" ? undefined : networkFetch,
 );

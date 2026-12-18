@@ -15,7 +15,7 @@
     "test:e2e": "playwright test",
     "test:extended": "python3 scripts/extended_test.py",
     "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css}\" \"apps/mobile/app/**/*.tsx\" \"packages/*/src/*.ts\"",
-    "test:tokens": "tsc packages/contracts/src/token-client.ts --outDir .local/token-compiled --module commonjs --target ES2022 --lib ES2022,DOM --skipLibCheck && node --test tests/token-client.cjs",
+    "test:tokens": "tsc packages/contracts/src/token-client.ts --outDir .local/token-compiled --module commonjs --target ES2022 --lib ES2022,DOM --skipLibCheck && node --test tests/token-client.cjs tests/mobile-session.cjs",
     "test:logging": "npm run test:tokens && node --test tests/native-logger.cjs",
     "test:mobile-core": "tsc apps/mobile/src/community/timeline.ts apps/mobile/src/data/cache-core.ts apps/mobile/src/updates/coordinator.ts apps/mobile/src/updates/launch-core.ts apps/mobile/src/updates/version-policy.ts apps/mobile/src/network/retry.ts --outDir .local/mobile-core --module commonjs --target ES2022 --lib ES2022,DOM --skipLibCheck && node --test tests/mobile-core.cjs tests/mobile-launch.cjs tests/mobile-network-version.cjs tests/playback-progress.cjs tests/community-clock.cjs tests/share-rewards.cjs",
     "app:publish": "python3 scripts/package_mobile.py",

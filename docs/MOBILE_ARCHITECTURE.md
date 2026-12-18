@@ -19,6 +19,20 @@
 
 127.0.0.1 指运行 App 的设备自身。iOS 模拟器可直接连接 Mac；Android 模拟器和 USB 真机可通过 `adb reverse tcp:8080 tcp:8080` 转发到 Mac。不需要转发 Metro 端口。iOS 真机上的该地址不能直接访问 Mac：在保持此配置的前提下可先调试随包/离线页面，接口联调要具备对应网络转发，或后续将统一地址改为设备可达地址。
 
+## iOS 模拟器签名与登录续期
+
+在仓库根目录运行 `bash scripts/build_ios_simulator.sh`，使用 Xcode 模拟器签名构建并校验应用标识、签名和版本。若 Xcode 未设为默认工具链，先将 `DEVELOPER_DIR` 指向对应的 `Xcode.app/Contents/Developer`。不要关闭模拟器签名，缺少应用标识会让钥匙串返回 `errSecMissingEntitlement`（-34018），即使 App 可以启动也无法安全保存登录信息。
+
+需要检查已启动的模拟器时，执行以下命令。启动命令会重启剧光，保留应用数据。调试版自检只操作独立、随机命名的临时记录，不访问登录凭据。启动后等待首页加载，再查看本次进程的日志。
+
+```sh
+xcrun simctl install booted .local/ios-derived/Build/Products/Debug-iphonesimulator/app.app
+xcrun simctl launch --terminate-running-process booted com.juguang.drama.app --check-juguang-keychain
+xcrun simctl spawn booted log show --last 1m --style compact --predicate 'eventMessage CONTAINS "JuguangKeychain"'
+```
+
+成功时会看到 `add=0 update=0 read=0 delete=0 matched=1`。本地服务的访问令牌默认有效期为 60 秒。续期成功后，App 使用新令牌重试原请求，安全存储暂时不可写时会在 2 秒后重试保存一次。若仍未保存，重启后可能需要重新登录。新登录需要先安全保存凭据，服务端拒绝续期仍会清除当前登录状态。运行 `npm run test:tokens` 可验证续期、并发播放和弹幕、退出及存储故障场景。
+
 ## 启动和两层缓存
 
 1. 原生 `expo-updates` 选择已完整下载且兼容的缓存包，没有缓存就使用内置包。`checkAutomatically: NEVER`、`fallbackToCacheTimeout: 0`，原生入口仍不等待远端检查。
