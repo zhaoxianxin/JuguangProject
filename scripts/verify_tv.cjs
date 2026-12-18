@@ -4,7 +4,7 @@ const fs = require("node:fs");
 (async () => {
   const { origin, code, id, access } = JSON.parse(fs.readFileSync(0, "utf8"));
   const browser = await chromium.launch({
-    args: ["--autoplay-policy=no-user-gesture-required"],
+    channel: process.env.TV_BROWSER_CHANNEL || undefined,
   });
   try {
     const page = await browser.newPage({
@@ -26,9 +26,38 @@ const fs = require("node:fs");
     await page.screenshot({ path: ".local/social-tv.png" });
     await page.getByLabel("投屏码").fill(code);
     await page.getByText("连接并播放").click();
-    await page.waitForFunction(
-      () => document.querySelector("video").videoWidth > 0,
-    );
+    try {
+      await page.waitForFunction(
+        () => document.querySelector("video").videoWidth > 0,
+      );
+      await page.waitForFunction(
+        () =>
+          !document.querySelector("video").paused ||
+          !document.querySelector("#start").hidden,
+      );
+      if (await page.locator("#start").isVisible())
+        await page.locator("#start").click();
+      const initialTime = await page
+        .locator("video")
+        .evaluate((v) => v.currentTime);
+      await page.waitForFunction(
+        (initialTime) =>
+          document.querySelector("video").currentTime > initialTime + 0.2,
+        initialTime,
+      );
+    } catch (error) {
+      console.error(
+        await page.evaluate(() => ({
+          hint: document.querySelector("#hint").textContent,
+          mediaError: document.querySelector("video").error?.message,
+          nativeHls: document
+            .createElement("video")
+            .canPlayType("application/vnd.apple.mpegurl"),
+          mseHls: window.Hls?.isSupported(),
+        })),
+      );
+      throw error;
+    }
     await command("PAUSE");
     await page.waitForFunction(() => document.querySelector("video").paused);
     await command("SEEK", 5500);

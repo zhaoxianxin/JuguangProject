@@ -86,20 +86,25 @@ form.onsubmit = async (e) => {
     video.onloadedmetadata = () => {
       if (active && key === attempt && revision === 0) apply(state);
     };
-    if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = url;
-    else if (window.Hls && Hls.isSupported()) {
+    // Some desktop browsers advertise native HLS without being able to play it.
+    // Use the same MSE player as the mobile web preview whenever available.
+    if (window.Hls && Hls.isSupported()) {
       hls = new Hls({
         startPosition: state.positionMs / 1000,
         maxBufferLength: 8,
         backBufferLength: 10,
       });
       hls.on(Hls.Events.ERROR, (_, data) => {
-        if (data.fatal && active && key === attempt)
+        if (data.fatal && active && key === attempt) {
+          console.warn("[TV] HLS playback failed", data.type, data.details);
           stop("播放已中止，请检查授权或网络");
+        }
       });
       hls.loadSource(url);
       hls.attachMedia(video);
-    } else return stop("此浏览器不支持 HLS，请使用其他设备");
+    } else if (video.canPlayType("application/vnd.apple.mpegurl"))
+      video.src = url;
+    else return stop("此浏览器不支持 HLS，请使用其他设备");
     void pulse(key);
   } catch {
     stop("投屏码无效、已过期或尝试次数过多，请检查后重试");
@@ -111,7 +116,14 @@ $("#start").onclick = play;
 $("#leave").onclick = () => stop("已断开投屏");
 video.onended = () => stop("本集播放完毕");
 video.onerror = () => {
-  if (active) stop("电视播放失败，请重新连接");
+  if (active) {
+    console.warn(
+      "[TV] Video playback failed",
+      video.error?.code,
+      video.error?.message,
+    );
+    stop("电视播放失败，请重新连接");
+  }
 };
 window.addEventListener("pagehide", () => {
   if (active) navigator.sendBeacon("api/leave");
